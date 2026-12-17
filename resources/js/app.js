@@ -1,0 +1,19 @@
+import { registerDatetimePicker } from './datetime-picker'
+import { registerConfirmDialog } from './confirm-dialog'
+import { registerStackTables } from './stack-table'
+import { registerUnsavedGuard } from './unsaved-guard'
+
+registerStackTables()
+
+const register = (Alpine) => {
+    registerConfirmDialog(Alpine)
+    registerDatetimePicker(Alpine)
+    registerUnsavedGuard(Alpine)
+}
+
+// Livewire starts Alpine on DOMContentLoaded; this module runs before that.
+if (window.Alpine) {
+    register(window.Alpine)
+} else {
+    document.addEventListener('alpine:init', () => register(window.Alpine))
+}
