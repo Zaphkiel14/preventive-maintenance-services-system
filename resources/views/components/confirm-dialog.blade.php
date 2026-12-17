@@ -6,11 +6,11 @@ Open it from any Livewire view with a browser event. The record name goes in as 
 never as HTML:
 
 <flux:button x-on:click="$dispatch('confirm-action', {
-        title: 'Delete this supplier?',
-        message: {{ \Illuminate\Support\Js::from($supplier->name.' will be removed. This cannot be undone.') }},
-        confirmLabel: 'Delete supplier',
+        title: 'Delete this record?',
+        message: {{ \Illuminate\Support\Js::from($record->name.' will be removed. This cannot be undone.') }},
+        confirmLabel: 'Delete record',
         destructive: true,
-        run: () => $wire.delete({{ \Illuminate\Support\Js::from($supplier->id) }}),
+        run: () => $wire.delete({{ \Illuminate\Support\Js::from($record->id) }}),
     })">Delete</flux:button>
 
 Detail keys: title, message, confirmLabel, cancelLabel (default "Cancel"), destructive (focuses Cancel first), focusCancel (same,

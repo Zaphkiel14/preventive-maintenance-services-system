@@ -5,8 +5,8 @@ Date and time picker (free alternative to Flux Pro's date and time pickers).
 The logic lives in resources/js/datetime-picker.js.
 
 Usage:
-<x-datetime-picker wire:model="form.received_date" label="Received Date & Time" />
-<x-datetime-picker wire:model="form.expiration_date" label="Expiry" :time="false" min="2026-01-01" clearable />
+<x-datetime-picker wire:model="form.completed_at" label="Completed Date & Time" />
+<x-datetime-picker wire:model="form.due_date" label="Due" :time="false" min="2026-01-01" clearable />
 
 The value is "YYYY-MM-DDTHH:mm" ("YYYY-MM-DD" with :time="false"), the same
 format <input type="datetime-local"> sends. "Today" and "Now" follow the app

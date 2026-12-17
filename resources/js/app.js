@@ -1,3 +1,4 @@
+import { registerChart } from './chart'
 import { registerDatetimePicker } from './datetime-picker'
 import { registerConfirmDialog } from './confirm-dialog'
 import { registerStackTables } from './stack-table'
@@ -7,6 +8,7 @@ registerStackTables()
 
 const register = (Alpine) => {
     registerConfirmDialog(Alpine)
+    registerChart(Alpine)
     registerDatetimePicker(Alpine)
     registerUnsavedGuard(Alpine)
 }

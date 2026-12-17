@@ -6,7 +6,7 @@ Date picker (free alternative to Flux Pro's date picker). It is
 one calendar and the same month and year views.
 
 Usage:
-<x-date-picker wire:model="form.expiration_date" label="Expiration" clearable />
+<x-date-picker wire:model="form.due_date" label="Due" clearable />
 <x-date-picker wire:model.live="from" size="sm" aria-label="From" align="end" />
 
 The value is "YYYY-MM-DD", the same format <input type="date"> sends.
