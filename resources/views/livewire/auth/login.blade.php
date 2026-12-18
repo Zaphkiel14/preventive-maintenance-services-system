@@ -5,14 +5,13 @@
         <!-- Session Status -->
         <x-auth-session-status class="text-center" :status="session('status')" />
 
-
-        <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-6">
+        <form method="POST" x-data="{ submitting: false }" x-on:submit="submitting = true" x-on:pageshow.window="submitting = false" action="{{ route('login.store') }}" class="flex flex-col gap-6">
             @csrf
 
             <!-- Email Address -->
             <flux:input
                 name="email"
-                :label="__('Email address')"
+                :label="__('Email Address')"
                 :value="old('email')"
                 type="email"
                 required
@@ -41,14 +40,13 @@
             </div>
 
             <!-- Remember Me -->
-            <flux:checkbox name="remember" :label="__('Remember me')" :checked="old('remember')" />
+            <flux:checkbox name="remember" :label="__('Remember Me')" :checked="old('remember')" />
 
             <div class="flex items-center justify-end">
-                <flux:button variant="primary" type="submit" class="w-full" data-test="login-button">
+                <flux:button variant="primary" type="submit" x-bind:disabled="submitting" class="w-full" data-test="login-button">
                     {{ __('Log in') }}
                 </flux:button>
             </div>
         </form>
-
     </div>
 </x-layouts::auth>

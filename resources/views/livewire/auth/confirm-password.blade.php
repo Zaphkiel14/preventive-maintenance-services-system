@@ -7,8 +7,7 @@
 
         <x-auth-session-status class="text-center" :status="session('status')" />
 
-
-        <form method="POST" action="{{ route('password.confirm.store') }}" class="flex flex-col gap-6">
+        <form method="POST" x-data="{ submitting: false }" x-on:submit="submitting = true" x-on:pageshow.window="submitting = false" action="{{ route('password.confirm.store') }}" class="flex flex-col gap-6">
             @csrf
 
             <flux:input
@@ -21,7 +20,7 @@
                 viewable
             />
 
-            <flux:button variant="primary" type="submit" class="w-full" data-test="confirm-password-button">
+            <flux:button variant="primary" type="submit" x-bind:disabled="submitting" class="w-full" data-test="confirm-password-button">
                 {{ __('Confirm') }}
             </flux:button>
         </form>

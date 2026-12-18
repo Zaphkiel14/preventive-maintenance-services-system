@@ -37,6 +37,15 @@ class Breadcrumbs
             return $trail;
         }
 
+        $detail = config('navigation.details', [])[$routeName] ?? null;
+
+        if ($detail !== null) {
+            $trail[] = static::crumb(label: $detail['parent_label'], url: static::url($detail['parent']));
+            $trail[] = static::crumb(label: static::detailLabel($detail));
+
+            return $trail;
+        }
+
         foreach (config('navigation.sections', []) as $section) {
             if (! array_key_exists($routeName, $section['pages'])) {
                 continue;
@@ -69,6 +78,27 @@ class Breadcrumbs
         $trail[] = static::crumb(label: Str::of($routeName)->afterLast('.')->replace(['-', '_'], ' ')->title());
 
         return $trail;
+    }
+
+    /**
+     * The label of a detail page: the named attribute of its route model when there is one (a device's
+     * description), otherwise the fixed label from the config.
+     *
+     * @param  array{label: string, from?: array{0: string, 1: string}}  $detail
+     */
+    protected static function detailLabel(array $detail): string
+    {
+        if (isset($detail['from'])) {
+            [$parameter, $attribute] = $detail['from'];
+            $model = Route::current()?->parameter($parameter);
+            $value = is_object($model) ? ($model->{$attribute} ?? null) : null;
+
+            if (is_string($value) && $value !== '') {
+                return Str::limit($value, 40);
+            }
+        }
+
+        return $detail['label'];
     }
 
     /**

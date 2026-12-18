@@ -13,3 +13,9 @@ Artisan::command('inspire', function () {
 if (config('telescope.enabled')) {
     Schedule::command('telescope:prune --hours=24')->daily();
 }
+
+// Pull ICT equipment from the IMS every hour; skip a run if the last is still going.
+Schedule::command('pmss:sync-ims')->hourly()->withoutOverlapping();
+
+// Send and follow IMS registration requests for equipment that is not in IMS yet.
+Schedule::command('pmss:registrations')->everyFifteenMinutes()->withoutOverlapping();

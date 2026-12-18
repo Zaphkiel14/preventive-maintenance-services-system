@@ -39,7 +39,34 @@
 
         --color-accent-light: var(--color-emerald-500);
         --color-accent-lighter: var(--color-emerald-100);
+
+        /* Muted text and error text must stay at 4.5:1 on the grey card and input surfaces. */
+        --color-zinc-400: #c2c2c2;
+        --color-red-400: var(--color-red-300);
     }
+
+    /* zinc-400 is 2.5:1 on white, so light theme uses the zinc-500 value for it. */
+    :root:not(.dark) {
+        --color-zinc-400: var(--color-zinc-500);
+    }
+}
+
+/* Badge contrast (WCAG 1.4.3). Dark: Flux's 40% tints are too bright behind light text.
+   Light: amber and orange need one shade darker text. */
+.dark [data-flux-badge]:not(.text-white) {
+    background-color: color-mix(in oklab, currentColor 12%, transparent);
+}
+
+.dark button[data-flux-badge]:not(.text-white):hover {
+    background-color: color-mix(in oklab, currentColor 20%, transparent);
+}
+
+:root:not(.dark) [data-flux-badge].text-amber-700 {
+    color: var(--color-amber-800);
+}
+
+:root:not(.dark) [data-flux-badge].text-orange-700 {
+    color: var(--color-orange-800);
 }
 
 @layer base {
@@ -65,6 +92,22 @@ input:focus[data-flux-control],
 textarea:focus[data-flux-control],
 select:focus[data-flux-control] {
     @apply outline-hidden ring-2 ring-accent ring-offset-2 ring-offset-accent-foreground;
+}
+
+/* Dim the page behind every open Flux modal (Flux's default is a faint 10% black) so the modal stands out. */
+[data-flux-modal] > dialog::backdrop {
+    background-color: rgb(9 9 11 / 0.55);
+    backdrop-filter: blur(2px);
+}
+
+.dark [data-flux-modal] > dialog::backdrop {
+    background-color: rgb(0 0 0 / 0.7);
+}
+
+/* Livewire wraps @persist blocks in a <div x-persist>; keep it out of the layout so the
+   persisted sidebar contents remain direct flex children of <ui-sidebar>. */
+[x-persist] {
+    display: contents;
 }
 
 /* \[:where(&)\]:size-4 {
@@ -423,4 +466,42 @@ select:focus[data-flux-control] {
 .fc-legend-value {
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+}
+
+/* ---- sidebar: labels wrap instead of being cut off ---- */
+[data-flux-sidebar-item] {
+    height: auto;
+    min-height: 2rem;
+    padding-block: 0.25rem;
+}
+
+[data-flux-sidebar-item] [data-content],
+[data-flux-sidebar-group] > button > span {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    text-align: start;
+    line-height: 1.25;
+}
+
+[data-flux-sidebar-group] > button {
+    height: auto;
+    min-height: 2rem;
+    padding-block: 0.25rem;
+}
+
+@media (max-width: 1023px) {
+    [data-flux-sidebar-item],
+    [data-flux-sidebar-group] > button {
+        min-height: 2.5rem;
+    }
+}
+
+/* Flux descriptions are white at 60%, which is 4.1:1 on nested cards. */
+.dark [data-flux-description] {
+    color: var(--color-zinc-300);
+}
+
+:root:not(.dark) [data-flux-text].text-green-600 {
+    color: var(--color-green-700);
 }

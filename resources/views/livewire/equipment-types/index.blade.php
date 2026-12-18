@@ -1,0 +1,83 @@
+<div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <flux:heading size="xl" level="1">{{ __('Equipment types') }}</flux:heading>
+            <flux:text class="mt-1">{{ __('The kinds of equipment that get maintained. Each type has its own checklist and default frequency.') }}</flux:text>
+        </div>
+
+        <flux:button variant="primary" icon="plus" x-on:click="$dispatch('edit-equipment-type', {})">
+            {{ __('Add equipment type') }}
+        </flux:button>
+    </div>
+
+    <flux:input wire:model.live.debounce.300ms="search" type="search" icon="magnifying-glass" :placeholder="__('Search by name or code')" :label="__('Search equipment types')" class="max-w-sm" />
+
+    <x-result-count :total="$this->types->count()" />
+
+    <flux:card class="p-0">
+        <flux:table class="stack-table">
+            <flux:table.columns>
+                <flux:table.column>{{ __('Name') }}</flux:table.column>
+                <flux:table.column>{{ __('Code') }}</flux:table.column>
+                <flux:table.column>{{ __('Default frequency') }}</flux:table.column>
+                <flux:table.column align="end">{{ __('Devices') }}</flux:table.column>
+                <flux:table.column align="end">{{ __('Mapped items') }}</flux:table.column>
+                <flux:table.column align="end">{{ __('Checklists') }}</flux:table.column>
+                <flux:table.column>{{ __('Status') }}</flux:table.column>
+                <flux:table.column><span class="sr-only">{{ __('Actions') }}</span></flux:table.column>
+            </flux:table.columns>
+
+            <flux:table.rows>
+                @forelse ($this->types as $type)
+                    @php
+                        $inUse = $type->devices_count > 0 || $type->item_mappings_count > 0 || $type->checklist_templates_count > 0;
+                    @endphp
+                    <flux:table.row :key="$type->id">
+                        <flux:table.cell data-label="{{ __('Name') }}" class="font-medium text-zinc-800 dark:text-white">{{ $type->name }}</flux:table.cell>
+                        <flux:table.cell data-label="{{ __('Code') }}"><code class="text-xs">{{ $type->code }}</code></flux:table.cell>
+                        <flux:table.cell data-label="{{ __('Default frequency') }}">
+                            <flux:badge size="sm" :color="$type->default_frequency->color()">{{ $type->default_frequency->label() }}</flux:badge>
+                        </flux:table.cell>
+                        <flux:table.cell data-label="{{ __('Devices') }}" align="end">{{ $type->devices_count }}</flux:table.cell>
+                        <flux:table.cell data-label="{{ __('Mapped items') }}" align="end">{{ $type->item_mappings_count }}</flux:table.cell>
+                        <flux:table.cell data-label="{{ __('Checklists') }}" align="end">{{ $type->checklist_templates_count }}</flux:table.cell>
+                        <flux:table.cell data-label="{{ __('Status') }}">
+                            <flux:badge size="sm" :color="$type->is_active ? 'green' : 'zinc'">{{ $type->is_active ? __('Active') : __('Inactive') }}</flux:badge>
+                        </flux:table.cell>
+                        <flux:table.cell>
+                            <flux:dropdown align="end">
+                                <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" inset="top bottom" :aria-label="__('Actions for :name', ['name' => $type->name])" />
+
+                                <flux:menu>
+                                    <flux:menu.item icon="pencil-square" x-on:click="$dispatch('edit-equipment-type', { id: {{ $type->id }} })">{{ __('Edit') }}</flux:menu.item>
+                                    <flux:menu.item :icon="$type->is_active ? 'pause-circle' : 'play-circle'" wire:click="toggleActive({{ $type->id }})">
+                                        {{ $type->is_active ? __('Deactivate') : __('Activate') }}
+                                    </flux:menu.item>
+                                    @unless ($inUse)
+                                        <flux:menu.separator />
+                                        <flux:menu.item variant="danger" icon="trash"
+                                            x-on:click="$dispatch('confirm-action', {
+                                                title: {{ \Illuminate\Support\Js::from(__('Delete this equipment type?')) }},
+                                                message: {{ \Illuminate\Support\Js::from(__(':name will be removed. This cannot be undone.', ['name' => $type->name])) }},
+                                                confirmLabel: {{ \Illuminate\Support\Js::from(__('Delete equipment type')) }},
+                                                destructive: true,
+                                                run: () => $wire.delete({{ $type->id }}),
+                                            })">{{ __('Delete') }}</flux:menu.item>
+                                    @endunless
+                                </flux:menu>
+                            </flux:dropdown>
+                        </flux:table.cell>
+                    </flux:table.row>
+                @empty
+                    <flux:table.row>
+                        <flux:table.cell colspan="8" class="py-10 text-center">
+                            <flux:text>{{ $search !== '' ? __('No equipment types match your search.') : __('No equipment types yet. Add the first one.') }}</flux:text>
+                        </flux:table.cell>
+                    </flux:table.row>
+                @endforelse
+            </flux:table.rows>
+        </flux:table>
+    </flux:card>
+
+    <livewire:equipment-types.edit />
+</div>
