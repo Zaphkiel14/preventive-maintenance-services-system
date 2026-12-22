@@ -30,6 +30,7 @@
 ### Changed
 
 - The finish time of a maintenance log starts empty. Leave it blank to use the time you complete the log.
+- Updated ten of the PHP packages PMSS is built on, which fixes their known security issues.
 - "Sync now" on the IMS item mapping page is replaced by "Refresh from IMS".
 - If an automatic update from the inventory system fails, it is tried again after about five minutes instead of an hour.
 - When you record equipment that isn't in the inventory system, you now pick its location from the official list of offices and units, the same list the inventory system uses. It is still optional, and a room or other detail can be typed separately.
