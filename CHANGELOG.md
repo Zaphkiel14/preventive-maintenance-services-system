@@ -17,6 +17,7 @@
 
 ### Changed
 
+- The first administrator account now comes from the `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` settings, the same way as the inventory system. In production, seeding stops if the email or password is missing.
 - The login, forgot password, reset password and confirm password pages now use a card design with the hospital logo and app name, matching the inventory system.
 - The sidebar now matches the inventory system. It can collapse to icons, and Configurations sits at the bottom (Profile, Security and Appearance for now).
 - Muted text, badges and error messages are easier to read in light and dark mode.

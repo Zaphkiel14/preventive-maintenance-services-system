@@ -204,9 +204,9 @@
     "semantic_hash": ""
   },
   "database/seeders/DatabaseSeeder.php": {
-    "mtime": 1797566661.8525536,
-    "seen": 1797566690.6003044,
-    "ast_hash": "e47b198a8ddbfb035b995cc108c335ba",
+    "mtime": 1797903349.5041995,
+    "seen": 1797903366.1688626,
+    "ast_hash": "fc71243fafa85310b655ca91eb154ae8",
     "semantic_hash": ""
   },
   "package.json": {
@@ -546,9 +546,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1797570693.7682436,
-    "seen": 1797570703.8046033,
-    "ast_hash": "b7a14ab43d2c6acc1c1f75fe51f57475",
+    "mtime": 1797903362.6690598,
+    "seen": 1797903366.1689963,
+    "ast_hash": "f04823a0630b2215e17eba2e7ec112d1",
     "semantic_hash": ""
   },
   "ONBOARDING.md": {
@@ -1374,9 +1374,9 @@
     "semantic_hash": ""
   },
   "database/seeders/DemoDataSeeder.php": {
-    "mtime": 1797566850.7448356,
-    "seen": 1797566904.999706,
-    "ast_hash": "f429f7cac7badb4a9b4ab2fa6d0eafd3",
+    "mtime": 1797903362.6690598,
+    "seen": 1797903366.1688635,
+    "ast_hash": "8650be6e7574e56506d8d10a7f127dc4",
     "semantic_hash": ""
   },
   "tests/Feature/Services/RegistrationOutboxTest.php": {
@@ -1395,6 +1395,18 @@
     "mtime": 1797566920.3341303,
     "seen": 1797567126.283077,
     "ast_hash": "d8b8935eeb30d5d63ce0842142fbcbec",
+    "semantic_hash": ""
+  },
+  "config/admin.php": {
+    "mtime": 1797903349.4635873,
+    "seen": 1797903366.168816,
+    "ast_hash": "8a33c7f3f2e0886313a2c06ef75ccc4c",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Seeders/DatabaseSeederTest.php": {
+    "mtime": 1797903362.7844102,
+    "seen": 1797903366.1689837,
+    "ast_hash": "042c150607b5ce2dd357f06ac58f2d6d",
     "semantic_hash": ""
   },
   "package-lock.json": {

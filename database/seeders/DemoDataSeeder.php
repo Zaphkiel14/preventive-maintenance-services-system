@@ -14,7 +14,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
- * Local-only sample data for trying the screens: a test user, a checklist per equipment type and a dozen devices in
+ * Local-only sample data for trying the screens: the seeded admin, a checklist per equipment type and a dozen devices in
  * every state. Run with `php artisan db:seed --class=DemoDataSeeder`. Never run it in production.
  */
 class DemoDataSeeder extends Seeder
@@ -63,11 +63,11 @@ class DemoDataSeeder extends Seeder
     {
         $this->call(EquipmentTypesSeeder::class);
 
-        $user = User::query()->firstOrCreate(
-            ['email' => 'test@example.com'],
-            ['name' => 'Test User', 'password' => 'password', 'email_verified_at' => now()],
-        );
-        $user->forceFill(['is_admin' => true])->save();
+        if (User::query()->where('is_admin', true)->doesntExist()) {
+            $this->call(DatabaseSeeder::class);
+        }
+
+        $user = User::query()->where('is_admin', true)->oldest('id')->firstOrFail();
 
         if (Devices::query()->exists()) {
             $this->command->warn('Devices already exist; skipping the sample devices.');

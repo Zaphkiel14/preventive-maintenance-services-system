@@ -1,17 +1,17 @@
-# Graph Report - preventive-maintenance-services-system  (2026-12-18)
+# Graph Report - preventive-maintenance-services-system  (2026-12-22)
 
 ## Corpus Check
-- 230 files · ~58,035 words
+- 232 files · ~58,425 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 23 file(s) not represented in the graph (top: (none) 18, .example 1, .neon 1)
 
 ## Summary
-- 1362 nodes · 2402 edges · 168 communities (38 shown, 130 thin omitted)
+- 1371 nodes · 2417 edges · 162 communities (39 shown, 123 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 64 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `de39ed3f`
+- Built from commit: `b36521bc`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -22,7 +22,7 @@
 - package.json
 - Illuminate\Database\Schema\Blueprint
 - datetime-picker.js
-- MaintenanceLogsTest.php
+- Illuminate\Database\Eloquent\Factories\HasFactory
 - Devices.php
 - FortifyServiceProvider.php
 - PasswordResetTest.php
@@ -42,7 +42,8 @@
 - split.blade.php
 - appearance.blade.php
 - security.blade.php
-- TablePdf.php
+- App\Livewire\Concerns\ExportsTables
+- TableWorkbook.php
 - Show
 - composer.json
 - config
@@ -50,9 +51,9 @@
 - laravel
 - RegistrationRequestsFactory
 - ChecklistResponseType
-- MaintenanceLogs
+- App\Models\User
 - App\Models\EquipmentTypes
-- Database\Factories\MaintenanceLogsFactory
+- MaintenanceLogsTest.php
 - RegistrationStatus
 - App\Models\ChecklistTemplates
 - Index
@@ -60,41 +61,36 @@
 - RegistrationOutbox
 - web.php
 - ImsDocumentStatus
-- TableWorkbook
+- AppServiceProvider.php
 - EquipmentTypesTest.php
-- MaintenanceLogForm.php
+- DatabaseSeeder.php
 - create.blade.php
 - Devices
-- Illuminate\Database\Eloquent\Collection
+- Index
 - maintenance-logs/edit.blade.php
 - MaintenanceActionsFactory.php
 - checklist-templates/index.blade.php
 - show.blade.php
 - equipment-types/index.blade.php
 - ims-item-mappings/index.blade.php
-- Livewire\Component
-- App\Livewire\Forms\ImsItemMappingForm
-- ExportsTables
-- Symfony\Component\HttpFoundation\StreamedResponse
+- DatabaseSeederTest.php
+- App\Models\EquipmentTypes
+- Livewire\Form
+- SyncImsCommand.php
+- Index
 - TelescopeServiceProvider.php
 - ImsDeviceSync.php
 - Database\Factories\DevicesFactory
 - App\Livewire\Devices\Index
-- MaintenanceActionType
 - Devices/DevicesTest.php
 - Edit
-- MaintenanceLogStatus
 - RecordUnregistered
 - Illuminate\Database\Migrations\Migration
 - Illuminate\Support\Facades\Schema
-- ItemEdit
-- .resolvedEquipmentType
-- MaintenanceBlocker
 - Create
 - devices/index.blade.php
 - clearTypeOverride
 - 2026_11_26_143822_create_telescope_entries_table.php
-- Closure
 - 0001_01_01_000001_create_cache_table.php
 - 2026_12_18_040008_add_external_ref_and_reason_to_registration_requests_table.php
 - 2026_12_18_040356_add_is_admin_to_users_table.php
@@ -131,15 +127,19 @@
 ## Import Cycles
 - None detected.
 
-## Communities (168 total, 130 thin omitted)
+## Communities (162 total, 123 thin omitted)
 
 ### Community 0 - "Livewire\Component"
-Cohesion: 0.13
+Cohesion: 0.14
 Nodes (5): ResetUserPassword, PasswordValidationRules, Logout, DeleteUserForm, Security
 
 ### Community 1 - "scripts"
 Cohesion: 0.15
 Nodes (13): scripts, ci:check, dev, lint, lint:check, post-autoload-dump, post-create-project-cmd, post-root-package-install (+5 more)
+
+### Community 2 - "MaintenanceLogForm"
+Cohesion: 0.14
+Nodes (3): {closure#2}(), MaintenanceLogForm, MaintenanceLogs
 
 ### Community 3 - "package.json"
 Cohesion: 0.08
@@ -153,17 +153,17 @@ Nodes (6): {closure#1}(), {closure#2}(), {closure#3}(), {closure#1}(), {closure#
 Cohesion: 0.08
 Nodes (28): register(), arcPath(), barPath(), chart(), DATE_KEYS, formatter(), linePath(), num() (+20 more)
 
-### Community 6 - "MaintenanceLogsTest.php"
-Cohesion: 0.06
-Nodes (21): ChecklistTemplateItems, ImsItemTypeMappings, MaintenanceActions, MaintenanceLogItems, User, DatabaseSeeder, DemoDataSeeder, EquipmentTypesSeeder (+13 more)
+### Community 6 - "Illuminate\Database\Eloquent\Factories\HasFactory"
+Cohesion: 0.18
+Nodes (4): ChecklistTemplateItems, ImsItemTypeMappings, MaintenanceActions, MaintenanceLogItems
 
 ### Community 7 - "Devices.php"
-Cohesion: 0.15
-Nodes (12): {closure#1}(), {closure#2}(), {closure#10}(), {closure#11}(), {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}() (+4 more)
+Cohesion: 0.14
+Nodes (13): {closure#1}(), {closure#2}(), {closure#1}(), {closure#10}(), {closure#11}(), {closure#2}(), {closure#3}(), {closure#4}() (+5 more)
 
 ### Community 8 - "FortifyServiceProvider.php"
-Cohesion: 0.07
-Nodes (9): AppServiceProvider, {closure#1}(), {closure#2}(), {closure#5}(), {closure#6}(), FortifyServiceProvider, {closure#1}(), {closure#2}() (+1 more)
+Cohesion: 0.08
+Nodes (7): AppServiceProvider, {closure#5}(), {closure#6}(), FortifyServiceProvider, {closure#1}(), {closure#2}(), {closure#3}()
 
 ### Community 10 - "MaintenanceFrequency"
 Cohesion: 0.08
@@ -189,9 +189,17 @@ Nodes (8): Driving the team, Enable it, Limitations, Onboarding, Playbook, Runni
 Cohesion: 0.40
 Nodes (4): Added, Changed, Changelog, Unreleased
 
-### Community 63 - "TablePdf.php"
-Cohesion: 0.16
-Nodes (4): {closure#2}(), TablePdf, PdfLimits, PdfPageNumbers
+### Community 63 - "App\Livewire\Concerns\ExportsTables"
+Cohesion: 0.06
+Nodes (7): {closure#2}(), ExportsTables, {closure#2}(), TablePdf, PdfLimits, PdfPageNumbers, ExportingTestPage
+
+### Community 64 - "TableWorkbook.php"
+Cohesion: 0.05
+Nodes (3): TableWorkbook, {closure#4}(), {closure#4}()
+
+### Community 65 - "Show"
+Cohesion: 0.15
+Nodes (6): MaintenanceBlocker, InactiveType, NeedsClassification, NoChecklist, NotActive, Show
 
 ### Community 66 - "composer.json"
 Cohesion: 0.17
@@ -210,16 +218,16 @@ Cohesion: 0.40
 Nodes (5): extra, laravel, post-create-project, dont-discover, installer
 
 ### Community 100 - "ChecklistResponseType"
-Cohesion: 0.19
+Cohesion: 0.17
 Nodes (6): ChecklistResponseType, Number, PassFail, Text, YesNo, ChecklistTemplateItemsFactory
 
 ### Community 102 - "App\Models\EquipmentTypes"
-Cohesion: 0.12
-Nodes (6): Edit, Edit, ChecklistTemplateForm, ChecklistTemplateItemForm, EquipmentTypeForm, ImsItemMappingForm
+Cohesion: 0.18
+Nodes (4): Edit, Edit, ChecklistTemplateForm, EquipmentTypeForm
 
-### Community 103 - "Database\Factories\MaintenanceLogsFactory"
-Cohesion: 0.19
-Nodes (6): DeviceCondition, NeedsRepair, Serviceable, Unserviceable, {closure#1}(), MaintenanceLogsFactory
+### Community 103 - "MaintenanceLogsTest.php"
+Cohesion: 0.05
+Nodes (36): ChecklistAnswer, Fail, No, Pass, Yes, DeviceCondition, NeedsRepair, Serviceable (+28 more)
 
 ### Community 104 - "RegistrationStatus"
 Cohesion: 0.17
@@ -230,8 +238,8 @@ Cohesion: 0.08
 Nodes (16): {closure#1}(), {closure#2}(), {closure#4}(), Show, ChecklistTemplates, {closure#2}(), {closure#1}(), {closure#2}() (+8 more)
 
 ### Community 111 - "RegistrationOutbox"
-Cohesion: 0.07
-Nodes (7): RegistrationsCommand, SyncImsCommand, RegistrationRequests, ImsClient, ImsDeviceSync, {closure#3}(), RegistrationOutbox
+Cohesion: 0.08
+Nodes (6): RegistrationsCommand, RegistrationRequests, ImsClient, ImsDeviceSync, {closure#3}(), RegistrationOutbox
 
 ### Community 113 - "ImsDocumentStatus"
 Cohesion: 0.17
@@ -241,9 +249,9 @@ Nodes (8): ImsDocumentStatus, Active, Disposed, Draft, Renewed, Returned, Transf
 Cohesion: 0.06
 Nodes (12): Breadcrumbs, {closure#2}(), {closure#4}(), {closure#1}(), {closure#2}(), PickerTestPage, {closure#2}(), {closure#4}() (+4 more)
 
-### Community 116 - "MaintenanceLogForm.php"
-Cohesion: 0.16
-Nodes (7): ChecklistAnswer, Fail, No, Pass, Yes, {closure#4}(), {closure#5}()
+### Community 118 - "Devices"
+Cohesion: 0.14
+Nodes (3): {closure#3}(), Devices, {closure#1}()
 
 ### Community 122 - "MaintenanceActionsFactory.php"
 Cohesion: 0.18
@@ -257,6 +265,10 @@ Nodes (3): checklist-templates.edit, activate, deactivate
 Cohesion: 0.33
 Nodes (5): checklist-templates.item-edit, moveDown, moveUp, activate, deactivate
 
+### Community 134 - "Livewire\Form"
+Cohesion: 0.12
+Nodes (4): ItemEdit, ChecklistTemplateItemForm, ImsItemMappingForm, Edit
+
 ### Community 137 - "TelescopeServiceProvider.php"
 Cohesion: 0.27
 Nodes (3): {closure#1}(), {closure#2}(), TelescopeServiceProvider
@@ -265,45 +277,33 @@ Nodes (3): {closure#1}(), {closure#2}(), TelescopeServiceProvider
 Cohesion: 0.22
 Nodes (4): DeviceSource, Ims, Unregistered, {closure#3}()
 
-### Community 141 - "MaintenanceActionType"
-Cohesion: 0.20
-Nodes (7): MaintenanceActionType, Cleaned, Escalated, Other, PartReplaced, Repaired, SoftwareUpdated
-
 ### Community 142 - "Devices/DevicesTest.php"
 Cohesion: 0.09
 Nodes (12): DeviceStatusFilter, Due, Loggable, NeedsClassification, ReadOnly, {closure#4}(), {closure#1}(), {closure#2}() (+4 more)
-
-### Community 144 - "MaintenanceLogStatus"
-Cohesion: 0.40
-Nodes (3): MaintenanceLogStatus, Completed, Draft
-
-### Community 152 - "MaintenanceBlocker"
-Cohesion: 0.33
-Nodes (5): MaintenanceBlocker, InactiveType, NeedsClassification, NoChecklist, NotActive
 
 ### Community 157 - "2026_11_26_143822_create_telescope_entries_table.php"
 Cohesion: 0.38
 Nodes (6): {closure#1}(), {closure#2}(), {closure#3}(), down(), getConnection(), up()
 
 ## Knowledge Gaps
-- **79 isolated node(s):** `Annual`, `Monthly`, `Quarterly`, `SemiAnnual`, `Number` (+74 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 558 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **130 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **79 isolated node(s):** `Date`, `DateTime`, `Decimal`, `Integer`, `Money` (+74 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 564 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **123 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `User` connect `MaintenanceLogsTest.php` to `Livewire\Component`, `FortifyServiceProvider.php`, `TelescopeServiceProvider.php`, `PasswordResetTest.php`, `SecurityTest.php`, `web.php`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
-- **What connects `Annual`, `Monthly`, `Quarterly` to the rest of the system?**
+- **Why does `User` connect `App\Models\User` to `Livewire\Component`, `Illuminate\Database\Eloquent\Factories\HasFactory`, `TelescopeServiceProvider.php`, `PasswordResetTest.php`, `SecurityTest.php`, `web.php`, `AppServiceProvider.php`?**
+  _High betweenness centrality (0.053) - this node is a cross-community bridge._
+- **What connects `Date`, `DateTime`, `Decimal` to the rest of the system?**
   _79 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Livewire\Component` be split into smaller, more focused modules?**
-  _Cohesion score 0.12666666666666668 - nodes in this community are weakly interconnected._
-- **Why does `Devices` connect `Devices` to `Livewire\Component`, `Models/DevicesTest.php`, `App\Models\EquipmentTypes`, `Devices.php`, `MaintenanceLogsTest.php`, `Database\Factories\MaintenanceLogsFactory`, `ImsDeviceSync.php`, `Database\Factories\DevicesFactory`, `RegistrationStatus`, `RegistrationOutbox`, `RecordUnregistered`, `MaintenanceLogForm.php`, `.resolvedEquipmentType`, `Create`?**
-  _High betweenness centrality (0.031) - this node is a cross-community bridge._
+  _Cohesion score 0.1422924901185771 - nodes in this community are weakly interconnected._
+- **Why does `Devices` connect `Devices` to `TableWorkbook.php`, `App\Models\EquipmentTypes`, `Livewire\Form`, `MaintenanceLogsTest.php`, `Devices.php`, `Illuminate\Database\Eloquent\Factories\HasFactory`, `ImsDeviceSync.php`, `Database\Factories\DevicesFactory`, `RegistrationStatus`, `EquipmentTypes`, `RegistrationOutbox`, `RecordUnregistered`, `Create`?**
+  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+- **Should `MaintenanceLogForm` be split into smaller, more focused modules?**
+  _Cohesion score 0.1383399209486166 - nodes in this community are weakly interconnected._
+- **Why does `MaintenanceLogs` connect `MaintenanceLogForm` to `App\Models\EquipmentTypes`, `Illuminate\Database\Eloquent\Factories\HasFactory`, `MaintenanceLogsTest.php`, `Edit`, `Devices`, `MaintenanceActionsFactory.php`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.07899159663865546 - nodes in this community are weakly interconnected._
-- **Why does `Show` connect `App\Models\ChecklistTemplates` to `Livewire\Component`?**
-  _High betweenness centrality (0.023) - this node is a cross-community bridge._
-- **Should `datetime-picker.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.07610993657505286 - nodes in this community are weakly interconnected._
