@@ -9,7 +9,9 @@
                 </flux:callout>
             @endif
 
-            <flux:select wire:model="form.equipment_type_id" :label="__('Equipment type')" :placeholder="__('Choose an equipment type')" :disabled="(bool) $form->id">
+            <flux:select wire:model="form.equipment_type_id" :label="__('Equipment type')" :disabled="(bool) $form->id">
+                {{-- An unset value is null, which Alpine matches as "null"; the placeholder prop's "" never matches --}}
+                <flux:select.option value="null" disabled selected class="placeholder">{{ __('Choose an equipment type') }}</flux:select.option>
                 @foreach ($types as $type)
                     <flux:select.option :value="$type->id">{{ $type->name }}</flux:select.option>
                 @endforeach

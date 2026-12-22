@@ -6,8 +6,13 @@ use App\Enums\RegistrationStatus;
 use App\Models\Devices;
 use App\Models\ImsItemTypeMappings;
 use App\Models\MaintenanceLogs;
+use App\Models\User;
 use App\Services\ImsDeviceSync;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
@@ -184,4 +189,100 @@ it('reports the sync counts from the command', function () {
     $this->artisan('pmss:sync-ims')
         ->expectsOutputToContain('1 created')
         ->assertSuccessful();
+});
+
+it('makes a unit read-only when a full sync no longer lists it, and restores it when it returns', function () {
+    $gone = Devices::factory()->create(['ims_property_line_id' => 900, 'last_synced_at' => now()->subDay()]);
+    $paperOnly = Devices::factory()->unregistered()->create();
+    $log = MaintenanceLogs::factory()->for($gone, 'device')->completed()->create();
+    fakeIms([imsUnit()]);
+
+    $result = app(ImsDeviceSync::class)->run(full: true);
+
+    expect($result)->toMatchArray(['created' => 1, 'retired' => 1])
+        ->and($gone->fresh()->isReadOnly())->toBeTrue()
+        ->and($gone->fresh()->isLoggable())->toBeFalse()
+        ->and(Devices::readOnly()->pluck('id')->all())->toBe([$gone->id])
+        ->and($gone->maintenanceLogs()->pluck('id')->all())->toBe([$log->id])
+        ->and($paperOnly->fresh()->isReadOnly())->toBeFalse();
+
+    Http::swap(new Factory);
+    fakeIms([imsUnit(), imsUnit(['id' => 900, 'property_number' => 'PAR-2026-0900'])]);
+    app(ImsDeviceSync::class)->run(full: true);
+
+    expect($gone->fresh()->ims_document_status)->toBe(ImsDocumentStatus::Active);
+});
+
+it('retires nothing when the listing cannot be trusted as complete', function (bool $full, array $units) {
+    $device = Devices::factory()->create(['ims_property_line_id' => 900, 'last_synced_at' => now()->subDay()]);
+    fakeIms($units);
+
+    $result = app(ImsDeviceSync::class)->run(full: $full);
+
+    expect($result['retired'])->toBe(0)
+        ->and($device->fresh()->ims_document_status)->toBe(ImsDocumentStatus::Active);
+})->with([
+    'incremental sync' => [false, fn () => [imsUnit()]],
+    'empty full listing' => [true, []],
+    'unit repeated across pages' => [true, fn () => [imsUnit(), imsUnit()]],
+]);
+
+it('retires nothing when a later page of a full sync fails', function () {
+    $device = Devices::factory()->create(['ims_property_line_id' => 900, 'last_synced_at' => now()->subDay()]);
+    Http::fake([
+        'https://ims.test/api/v1/ict-items*' => Http::response(['data' => [], 'next_page_url' => null]),
+        'https://ims.test/api/v1/ict-properties?page=2' => Http::response([], 500),
+        'https://ims.test/api/v1/ict-properties*' => Http::response(['data' => [imsUnit()], 'next_page_url' => 'https://ims.test/api/v1/ict-properties?page=2']),
+    ]);
+
+    expect(fn () => app(ImsDeviceSync::class)->run(full: true))->toThrow(RequestException::class)
+        ->and($device->fresh()->ims_document_status)->toBe(ImsDocumentStatus::Active)
+        ->and(Devices::count())->toBe(1);
+});
+
+it('retires nothing when a later page is not a listing at all', function () {
+    $device = Devices::factory()->create(['ims_property_line_id' => 900, 'last_synced_at' => now()->subDay()]);
+    Http::fake([
+        'https://ims.test/api/v1/ict-items*' => Http::response(['data' => [], 'next_page_url' => null]),
+        'https://ims.test/api/v1/ict-properties?page=2' => Http::response('<html>Down for maintenance</html>'),
+        'https://ims.test/api/v1/ict-properties*' => Http::response(['data' => [imsUnit()], 'next_page_url' => 'https://ims.test/api/v1/ict-properties?page=2']),
+    ]);
+
+    // Either the sync fails or it retires nothing; it must not treat the first page as the whole list.
+    rescue(fn () => app(ImsDeviceSync::class)->run(full: true), report: false);
+
+    expect($device->fresh()->ims_document_status)->toBe(ImsDocumentStatus::Active);
+});
+
+it('retires with the full sync command and reports how many', function () {
+    Devices::factory()->create(['ims_property_line_id' => 900, 'last_synced_at' => now()->subDay()]);
+    fakeIms([imsUnit()]);
+
+    $this->artisan('pmss:sync-ims --full')
+        ->expectsOutputToContain('1 no longer listed')
+        ->assertSuccessful();
+});
+
+it('schedules a full sync every night', function () {
+    $event = collect(app(Schedule::class)->events())
+        ->sole(fn (Event $event) => str_contains((string) $event->command, 'pmss:sync-ims --full'));
+
+    expect($event->expression)->toBe('40 1 * * *');
+});
+
+it('treats a renewed unit as read-only', function () {
+    $device = Devices::factory()->create(['ims_document_status' => ImsDocumentStatus::Renewed]);
+
+    expect($device->isReadOnly())->toBeTrue()
+        ->and(Devices::readOnly()->pluck('id')->all())->toBe([$device->id]);
+});
+
+it('tells the reader on the device page that IMS no longer lists the unit', function () {
+    fakeAreaHierarchy();
+    $device = Devices::factory()->create(['ims_document_status' => null]);
+
+    $this->actingAs(User::factory()->create())->get(route('devices.show', $device))
+        ->assertOk()
+        ->assertSee('No longer listed')
+        ->assertSee('The inventory system no longer lists it, so maintenance cannot be recorded.');
 });

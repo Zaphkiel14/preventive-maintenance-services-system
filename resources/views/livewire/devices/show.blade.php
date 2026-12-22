@@ -29,6 +29,8 @@
                 @endif
                 @if ($device->ims_document_status)
                     <flux:badge size="sm" :color="$device->ims_document_status->color()">{{ $device->ims_document_status->label() }}</flux:badge>
+                @elseif ($device->isReadOnly())
+                    <flux:badge size="sm" color="zinc">{{ __('No longer listed') }}</flux:badge>
                 @endif
             </div>
         </div>
@@ -43,7 +45,11 @@
 
     @if ($device->isReadOnly())
         <flux:callout variant="secondary" icon="lock-closed" :heading="__('This device is read-only')">
-            <flux:callout.text>{{ __('The inventory system shows it as :status, so maintenance cannot be recorded.', ['status' => $device->ims_document_status?->label() ?? __('no longer in service')]) }}</flux:callout.text>
+            <flux:callout.text>
+                {{ $device->ims_document_status
+                    ? __('The inventory system shows it as :status, so maintenance cannot be recorded.', ['status' => $device->ims_document_status->label()])
+                    : __('The inventory system no longer lists it, so maintenance cannot be recorded.') }}
+            </flux:callout.text>
         </flux:callout>
     @elseif ($this->logBlocker)
         <flux:callout variant="warning" icon="exclamation-circle" :heading="__('Maintenance cannot be recorded yet')">

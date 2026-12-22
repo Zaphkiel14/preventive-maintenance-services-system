@@ -174,3 +174,70 @@ it('resubmits a rejected device under a new reference', function () {
     expect($request->external_ref)->toBe("pmss-device-{$device->id}-2")
         ->and($device->fresh()->registration_status)->toBe(RegistrationStatus::Pending);
 });
+
+it('keeps the location within the length IMS accepts', function () {
+    $device = paperOnlyPrinter();
+    $device->update(['location' => str_repeat('ñ', 200), 'location_detail' => str_repeat('é', 200)]);
+    Http::fake([
+        'https://ims.test/api/v1/property-registration-requests' => Http::response(['data' => ['id' => 77, 'status' => 'pending']], 201),
+    ]);
+
+    app(RegistrationOutbox::class)->submit($device->id);
+
+    Http::assertSent(fn (Request $request) => $request['location_text'] === str_repeat('ñ', 200).', '.str_repeat('é', 53));
+});
+
+it('checks the request that has waited longest first', function () {
+    $recentlyChecked = RegistrationRequests::factory()->create(['status' => RegistrationStatus::Submitted, 'ims_request_id' => 1, 'updated_at' => now()->subMinutes(15)]);
+    RegistrationRequests::factory()->create(['status' => RegistrationStatus::Submitted, 'ims_request_id' => 2, 'updated_at' => now()->subHour()]);
+    Http::fake([
+        'https://ims.test/api/v1/property-registration-requests/2' => Http::response(['data' => ['id' => 2, 'status' => 'pending']]),
+        'https://ims.test/api/v1/property-registration-requests/1' => Http::response(['message' => 'Too Many Attempts.'], 429),
+    ]);
+
+    app(RegistrationOutbox::class)->pollSubmitted();
+
+    Http::assertSentInOrder([
+        fn (Request $request) => str_ends_with($request->url(), '/2'),
+        fn (Request $request) => str_ends_with($request->url(), '/1'),
+    ]);
+    expect($recentlyChecked->fresh()->last_error)->toContain('429');
+});
+
+it('moves a checked request to the back of the queue even when nothing changed', function () {
+    $this->freezeSecond();
+    $request = RegistrationRequests::factory()->submitted()->create(['ims_request_id' => 77, 'last_error' => null, 'updated_at' => now()->subHour()]);
+    fakeImsRequestStatus(77, ['status' => 'pending']);
+
+    app(RegistrationOutbox::class)->pollSubmitted();
+
+    expect($request->fresh()->updated_at->equalTo(now()))->toBeTrue();
+});
+
+it('moves a request that keeps failing to the back of the queue so it cannot starve the others', function () {
+    $this->freezeSecond();
+    $request = RegistrationRequests::factory()->submitted()->create(['ims_request_id' => 77, 'last_error' => 'HTTP 404: Not found.', 'updated_at' => now()->subHour()]);
+    Http::fake([
+        'https://ims.test/api/v1/property-registration-requests/77' => Http::response(['message' => 'Not found.'], 404),
+    ]);
+
+    app(RegistrationOutbox::class)->pollSubmitted();
+
+    expect($request->fresh()->updated_at->equalTo(now()))->toBeTrue();
+});
+
+it('keeps a rate-limited request in its place in the queue and records why', function () {
+    $this->freezeSecond();
+    $checkedAt = now()->subHour();
+    $request = RegistrationRequests::factory()->submitted()->create(['ims_request_id' => 77, 'last_error' => null, 'updated_at' => $checkedAt]);
+    RegistrationRequests::factory()->submitted()->create(['ims_request_id' => 78, 'updated_at' => now()->subMinute()]);
+    Http::fake([
+        'https://ims.test/api/v1/property-registration-requests/77' => Http::response(['message' => 'Too Many Attempts.'], 429),
+    ]);
+
+    app(RegistrationOutbox::class)->pollSubmitted();
+
+    Http::assertSentCount(1); // polling stops at the rate limit
+    expect($request->fresh()->last_error)->toContain('429')
+        ->and($request->fresh()->updated_at->equalTo($checkedAt))->toBeTrue();
+});

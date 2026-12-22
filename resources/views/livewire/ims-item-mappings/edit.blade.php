@@ -9,7 +9,9 @@
             <flux:input :value="$form->ims_item_code" :label="__('Item code')" readonly />
             <flux:input :value="$form->ims_item_name" :label="__('Item name')" readonly />
 
-            <flux:select wire:model="form.equipment_type_id" :label="__('Equipment type')" :placeholder="__('Choose an equipment type')">
+            <flux:select wire:model="form.equipment_type_id" :label="__('Equipment type')">
+                {{-- An unset value is null, which Alpine matches as "null"; the placeholder prop's "" never matches --}}
+                <flux:select.option value="null" disabled selected class="placeholder">{{ __('Choose an equipment type') }}</flux:select.option>
                 @foreach ($types as $type)
                     <flux:select.option :value="data_get($type, 'id')">{{ data_get($type, 'name') }}</flux:select.option>
                 @endforeach

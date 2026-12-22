@@ -18,7 +18,7 @@ enum DeviceStatusFilter: string
             self::Loggable => 'Ready for maintenance',
             self::NeedsClassification => 'Needs classification',
             self::Due => 'Due or overdue',
-            self::ReadOnly => 'Read-only (returned, transferred, disposed)',
+            self::ReadOnly => 'Read-only (no longer active in IMS)',
         };
     }
 }

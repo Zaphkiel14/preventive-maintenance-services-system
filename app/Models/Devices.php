@@ -255,18 +255,10 @@ class Devices extends Model
         };
     }
 
-    /** An IMS unit on a returned, transferred or disposed document: history only. */
+    /** An IMS unit that is not on an active document, or that IMS no longer lists: history only. */
     public function isReadOnly(): bool
     {
-        return $this->source === DeviceSource::Ims && in_array($this->ims_document_status, self::readOnlyStatuses(), true);
-    }
-
-    /**
-     * @return list<ImsDocumentStatus>
-     */
-    public static function readOnlyStatuses(): array
-    {
-        return [ImsDocumentStatus::Returned, ImsDocumentStatus::Transferred, ImsDocumentStatus::Disposed];
+        return $this->source === DeviceSource::Ims && $this->ims_document_status !== ImsDocumentStatus::Active;
     }
 
     /**
@@ -275,7 +267,9 @@ class Devices extends Model
      */
     public function scopeReadOnly(Builder $query): Builder
     {
-        return $query->where('source', DeviceSource::Ims)->whereIn('ims_document_status', self::readOnlyStatuses());
+        return $query->where('source', DeviceSource::Ims)->where(
+            fn (Builder $query) => $query->whereNull('ims_document_status')->orWhere('ims_document_status', '!=', ImsDocumentStatus::Active)
+        );
     }
 
     /**

@@ -10,7 +10,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use RuntimeException;
 
-#[Signature('pmss:sync-ims {--full : Ignore the saved cursor and pull every unit}')]
+#[Signature('pmss:sync-ims {--full : Ignore the saved cursor, pull every unit and retire the ones IMS no longer lists}')]
 #[Description('Sync ICT equipment and catalogue items from the IMS')]
 class SyncImsCommand extends Command
 {
@@ -24,7 +24,7 @@ class SyncImsCommand extends Command
             return self::FAILURE;
         }
 
-        $this->info("Synced IMS: {$result['created']} created, {$result['updated']} updated, {$result['linked']} linked, {$result['mappings']} mappings refreshed.");
+        $this->info("Synced IMS: {$result['created']} created, {$result['updated']} updated, {$result['linked']} linked, {$result['retired']} no longer listed, {$result['mappings']} mappings refreshed.");
 
         return self::SUCCESS;
     }

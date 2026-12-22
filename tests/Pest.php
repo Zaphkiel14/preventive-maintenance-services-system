@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /*
@@ -16,6 +17,11 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
+    ->beforeEach(function () {
+        // No test may reach a real external system, whatever .env holds.
+        Http::preventStrayRequests();
+        config(['services.administrative_areas.url' => 'https://areas.invalid/api/administrative-areas']);
+    })
     ->in('Feature');
 
 /*
@@ -44,7 +50,48 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * Fakes the administrative areas API:
+ * Finance Office (6) → Accounting Section (48) → Billing Unit (70), Allied Office (3) → Admitting Unit (65),
+ * and Lost Unit (99), whose parent the API does not list.
+ */
+function fakeAreaHierarchy(): void
 {
-    // ..
+    config(['services.administrative_areas.url' => 'https://areas.test/api/administrative-areas']);
+
+    Http::fake([
+        'areas.test/*' => Http::response(['data' => [
+            ['id' => 48, 'name' => 'Accounting Section', 'abbreviation' => 'AS', 'type' => 'section', 'parent_id' => 6],
+            ['id' => 6, 'name' => 'Finance Office', 'abbreviation' => 'FO', 'type' => 'office', 'parent_id' => null],
+            ['id' => 70, 'name' => 'Billing Unit', 'abbreviation' => null, 'type' => 'unit', 'parent_id' => 48],
+            ['id' => 3, 'name' => 'Allied Office', 'abbreviation' => 'ALLIED', 'type' => 'office', 'parent_id' => null],
+            ['id' => 65, 'name' => 'Admitting Unit', 'abbreviation' => 'AU', 'type' => 'unit', 'parent_id' => 3],
+            ['id' => 99, 'name' => 'Lost Unit', 'abbreviation' => null, 'type' => 'unit', 'parent_id' => 12345],
+        ]]),
+    ]);
 }
+
+/**
+ * An areas API that can be taken down and brought back mid-test. Set ->down to an 'area outages' dataset value;
+ * null answers with one office named ->office.
+ */
+function fakeSwitchableAreasApi(): stdClass
+{
+    $api = (object) ['down' => null, 'office' => 'Records Office'];
+    config(['services.administrative_areas.url' => 'https://switch.test/api/administrative-areas']);
+
+    Http::fake([
+        'switch.test/*' => fn ($request) => match ($api->down) {
+            'server error' => Http::response([], 500),
+            'unreachable' => Http::failedConnection()($request),
+            'no data' => Http::response(['message' => 'Maintenance']),
+            default => Http::response(['data' => [
+                ['id' => 1, 'name' => $api->office, 'abbreviation' => null, 'type' => 'office', 'parent_id' => null],
+            ]]),
+        },
+    ]);
+
+    return $api;
+}
+
+dataset('area outages', ['server error', 'unreachable', 'no data']);

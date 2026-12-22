@@ -90,6 +90,8 @@ class ImsClient
     /**
      * @param  array<string, string|int>  $query
      * @return list<array<string, mixed>>
+     *
+     * @throws RequestException|ConnectionException|RuntimeException
      */
     private function paginate(string $path, array $query = []): array
     {
@@ -104,7 +106,12 @@ class ImsClient
 
             $body = $this->request()->get($next, $pages === 1 ? $query : null)->throw()->json();
 
-            foreach ($body['data'] ?? [] as $row) {
+            // A 200 that is not a listing (a maintenance page, say) must not pass for an empty last page.
+            if (! is_array($body) || ! is_array($body['data'] ?? null)) {
+                throw new RuntimeException('IMS returned a response that is not a list.');
+            }
+
+            foreach ($body['data'] as $row) {
                 $rows[] = $row;
             }
 

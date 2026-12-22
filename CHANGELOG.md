@@ -16,8 +16,11 @@
 - Equipment that exists only on paper is now sent to the inventory system for registration automatically (every 15 minutes). The device page shows its progress and, if the inventory system rejects it, the reason and a Resubmit button. Once the inventory system finalizes the record, the device gets its property number and keeps its maintenance history.
 - The Devices, Equipment types, IMS item mapping and Checklists lists can be sorted. Click a column header, or use the Sort by menu on phones. Blank values always go last.
 
+- A nightly full sync with the inventory system. Equipment it no longer lists as ICT becomes read-only and is marked "No longer listed". Its maintenance history stays, and it opens up again if the inventory system lists it again.
+
 ### Changed
 
+- When you record equipment that isn't in the inventory system, you now pick its location from the official list of offices and units, the same list the inventory system uses. It is still optional, and a room or other detail can be typed separately.
 - Pages now use the same card layout as the inventory system, with the search, filters and main button in a toolbar above each table.
 - The first administrator account now comes from the `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` settings, the same way as the inventory system. In production, seeding stops if the email or password is missing.
 - The login, forgot password, reset password and confirm password pages now use a card design with the hospital logo and app name, matching the inventory system.
@@ -28,6 +31,12 @@
 
 ### Fixed
 
+- When you record equipment that isn't in the inventory system, pressing Escape, using the close button or clicking outside the form now asks before discarding what you entered. Only Cancel did before.
+- Equipment type dropdowns now show "Choose an equipment type" until you pick one, instead of looking as if the first type was already chosen.
+- If the inventory system answers with an error page during a sync, the sync now stops and changes nothing.
+- Equipment on a renewed inventory document now shows as read-only and appears under the read-only filter.
+- Registration requests with a very long location are no longer refused by the inventory system.
+- When many registration requests are waiting, the newer ones now get checked too.
 - Dates and times now follow Philippine time (`APP_TIMEZONE`, `Asia/Manila` by default), the same as the inventory system. They were 8 hours behind, so before 8 AM "today" and overdue dates could be a day off.
 - Tables no longer touch the edge of their card, and on phones each row's action buttons sit on the right without an "Actions" label.
 - Running the automated tests can no longer clear the local development database.

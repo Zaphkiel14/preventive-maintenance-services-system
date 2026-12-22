@@ -4,8 +4,10 @@ namespace App\Livewire\Forms;
 
 use App\Enums\DeviceSource;
 use App\Enums\RegistrationStatus;
+use App\Livewire\Concerns\ValidatesAdministrativeArea;
 use App\Models\Devices;
 use App\Models\EquipmentTypes;
+use App\Services\AdministrativeAreas\AdministrativeAreaService;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Form;
@@ -16,6 +18,8 @@ use Livewire\Form;
  */
 class UnregisteredDeviceForm extends Form
 {
+    use ValidatesAdministrativeArea;
+
     public ?int $equipment_type_id = null;
 
     public string $description = '';
@@ -35,7 +39,8 @@ class UnregisteredDeviceForm extends Form
 
     public string $custodian_position = '';
 
-    public string $location = '';
+    /** An area id from the administrative-areas API; only its label is saved. */
+    public ?int $location_area_id = null;
 
     public string $location_detail = '';
 
@@ -65,11 +70,19 @@ class UnregisteredDeviceForm extends Form
             'legacy_document_no' => ['nullable', 'string', 'max:255'],
             'custodian_name' => ['nullable', 'string', 'max:255'],
             'custodian_position' => ['nullable', 'string', 'max:255'],
-            'location' => ['nullable', 'string', 'max:255'],
+            'location_area_id' => ['nullable', 'integer', $this->knownArea()],
             'location_detail' => ['nullable', 'string', 'max:255'],
             'date_acquired' => ['nullable', 'date', 'before_or_equal:today'],
             'confirmDuplicate' => ['boolean'],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function validationAttributes(): array
+    {
+        return ['location_area_id' => __('location')];
     }
 
     /**
@@ -123,13 +136,17 @@ class UnregisteredDeviceForm extends Form
 
         $optional = [];
 
-        foreach (['serial_number', 'brand', 'model', 'property_number', 'legacy_document_no', 'custodian_name', 'custodian_position', 'location', 'location_detail', 'date_acquired'] as $field) {
+        foreach (['serial_number', 'brand', 'model', 'property_number', 'legacy_document_no', 'custodian_name', 'custodian_position', 'location_detail', 'date_acquired'] as $field) {
             $value = trim((string) ($validated[$field] ?? ''));
             $optional[$field] = $value === '' ? null : $value;
         }
 
+        $areas = app(AdministrativeAreaService::class);
+        $area = filled($validated['location_area_id']) ? $areas->find($validated['location_area_id']) : null;
+
         return Devices::query()->create([
             ...$optional,
+            'location' => $area === null ? null : $areas->shortLabel($area),
             'source' => DeviceSource::Unregistered,
             'registration_status' => RegistrationStatus::Pending,
             'equipment_type_id' => $validated['equipment_type_id'],

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\AdministrativeAreas\AdministrativeAreaService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // One instance per request / queue job, so its in-memory area list
+        // never outlives the request (scoped instances are flushed per job).
+        $this->app->scoped(AdministrativeAreaService::class);
+
         $this->registerTelescope();
     }
 

@@ -8,6 +8,7 @@ use App\Enums\RegistrationStatus;
 use App\Models\Devices;
 use App\Models\ImsItemTypeMappings;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -20,25 +21,48 @@ class ImsDeviceSync
     public function __construct(private readonly ImsClient $ims) {}
 
     /**
-     * @param  bool  $full  Ignore the saved cursor and pull every unit.
-     * @return array{created: int, updated: int, linked: int, mappings: int}
+     * @param  bool  $full  Ignore the saved cursor, pull every unit, and retire the ones IMS no longer lists.
+     * @return array{created: int, updated: int, linked: int, retired: int, mappings: int}
      */
     public function run(bool $full = false): array
     {
-        $result = ['created' => 0, 'updated' => 0, 'linked' => 0, 'mappings' => $this->refreshMappingSnapshots()];
+        $startedAt = CarbonImmutable::now()->startOfSecond();
+        $result = ['created' => 0, 'updated' => 0, 'linked' => 0, 'retired' => 0, 'mappings' => $this->refreshMappingSnapshots()];
 
         // Oldest first, all in one transaction: a failure saves nothing, so the cursor never skips a failed row.
         $units = collect($this->ims->ictProperties($full ? null : $this->cursor()))
             ->sortBy(fn (array $unit): string => (string) ($unit['updated_at'] ?? ''))
             ->values();
 
-        DB::transaction(function () use ($units, &$result): void {
+        // An empty list is more likely an IMS setup problem than every unit being gone. A repeated id means a unit was
+        // edited while we paged, which can push another unit off the list: leave both cases for the next full sync.
+        $listIsComplete = $full && $units->isNotEmpty() && $units->unique('id')->count() === $units->count();
+
+        DB::transaction(function () use ($units, $listIsComplete, $startedAt, &$result): void {
             foreach ($units as $unit) {
                 $result[$this->upsert($unit)]++;
+            }
+
+            if ($listIsComplete) {
+                $result['retired'] = $this->retireUnlisted($startedAt);
             }
         });
 
         return $result;
+    }
+
+    /**
+     * Clear the IMS status of units this full sync did not see, such as units whose item left the ICT category. They
+     * become read-only and keep their history; the next sync that lists them again restores the status.
+     */
+    private function retireUnlisted(CarbonImmutable $startedAt): int
+    {
+        return Devices::query()
+            ->where('source', DeviceSource::Ims)
+            ->whereNotNull('ims_property_line_id')
+            ->whereNotNull('ims_document_status')
+            ->where(fn (Builder $query) => $query->whereNull('last_synced_at')->orWhere('last_synced_at', '<', $startedAt))
+            ->update(['ims_document_status' => null]);
     }
 
     /**

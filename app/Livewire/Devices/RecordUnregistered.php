@@ -4,10 +4,14 @@ namespace App\Livewire\Devices;
 
 use App\Livewire\Forms\UnregisteredDeviceForm;
 use App\Models\EquipmentTypes;
+use App\Services\AdministrativeAreas\AdministrativeAreaService;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Throwable;
 
 /**
  * Modal (name: record-unregistered-device) for equipment that exists only on paper. Open it with the Livewire
@@ -68,6 +72,24 @@ class RecordUnregistered extends Component
         $this->dispatch('device-recorded', id: $device->id);
 
         $this->redirectRoute('devices.show', $device, navigate: true);
+    }
+
+    /**
+     * Location choices grouped by top-level area. Empty while the API is unavailable with no earlier list;
+     * the location is optional, so recording still works.
+     *
+     * @return Collection<int, array{label: string, options: Collection<array-key, string>}>
+     */
+    #[Computed]
+    public function locationOptions(): Collection
+    {
+        try {
+            return app(AdministrativeAreaService::class)->groupedOptions();
+        } catch (Throwable $e) {
+            report($e);
+
+            return collect();
+        }
     }
 
     private function resetDuplicates(): void

@@ -140,6 +140,7 @@ class RegistrationOutbox
             ->where('status', RegistrationStatus::Submitted)
             ->whereNotNull('ims_request_id')
             ->with('device')
+            ->orderBy('updated_at') // longest unchecked first, so the rate limit never starves the newer ones
             ->orderBy('id')
             ->get();
 
@@ -148,11 +149,17 @@ class RegistrationOutbox
                 $state = $this->ims->registrationStatus((int) $request->ims_request_id);
             } catch (RequestException $exception) {
                 $result['errors']++;
-                $request->update(['last_error' => $this->describe($exception)]);
+                $error = ['last_error' => $this->describe($exception)];
 
                 if ($exception->response->status() === 429) {
+                    // Not really checked, so updated_at stays and it keeps its place in the queue.
+                    RegistrationRequests::withoutTimestamps(fn () => $request->update($error));
+
                     break; // 60 requests a minute per token: the next run continues.
                 }
+
+                // Touched even when the error text is unchanged, so a failing request cannot stay at the front.
+                $request->fill($error)->touch();
 
                 continue;
             } catch (ConnectionException|RuntimeException) {
@@ -161,6 +168,7 @@ class RegistrationOutbox
                 break;
             }
 
+            $request->touch();
             $outcome = $this->apply($request, $state);
             $result[$outcome]++;
         }
@@ -315,7 +323,7 @@ class RegistrationOutbox
             'model' => $device->model,
             'serial_number' => $device->serial_number,
             'property_number_claimed' => $device->property_number,
-            'location_text' => $location,
+            'location_text' => mb_substr($location, 0, 255), // IMS's limit; ours is 255 for each part
             'custodian_name' => $device->custodian_name,
         ], fn (mixed $value): bool => filled($value));
     }

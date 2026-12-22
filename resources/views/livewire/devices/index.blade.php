@@ -122,8 +122,8 @@
                             @if ($device->registration_status !== \App\Enums\RegistrationStatus::NotRequired)
                                 <flux:badge size="sm" :color="$device->registration_status->color()">{{ $device->registration_status->label() }}</flux:badge>
                             @endif
-                            @if ($device->isReadOnly() && $device->ims_document_status)
-                                <flux:badge size="sm" :color="$device->ims_document_status->color()" icon="lock-closed">{{ $device->ims_document_status->label() }}</flux:badge>
+                            @if ($device->isReadOnly())
+                                <flux:badge size="sm" :color="$device->ims_document_status?->color() ?? 'zinc'" icon="lock-closed">{{ $device->ims_document_status?->label() ?? __('No longer listed') }}</flux:badge>
                             @endif
                         </div>
                     </flux:table.cell>

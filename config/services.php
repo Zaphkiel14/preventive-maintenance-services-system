@@ -34,6 +34,14 @@ return [
         'timeout' => (int) env('IMS_TIMEOUT', 15),
     ],
 
+    'administrative_areas' => [
+        'url' => env('ADMINISTRATIVE_AREAS_API_URL'),
+        'verify' => env('ADMINISTRATIVE_AREAS_SSL_VERIFY', true),
+        // Seconds. Kept short: pages wait on this call.
+        'connect_timeout' => (int) (env('ADMINISTRATIVE_AREAS_CONNECT_TIMEOUT') ?: 3),
+        'timeout' => (int) (env('ADMINISTRATIVE_AREAS_TIMEOUT') ?: 5),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
