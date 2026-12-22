@@ -2,6 +2,7 @@
 
 namespace App\Livewire\ImsItemMappings;
 
+use App\Livewire\Concerns\SortsTable;
 use App\Models\Devices;
 use App\Models\ImsItemTypeMappings;
 use App\Services\ImsClient;
@@ -21,7 +22,14 @@ use RuntimeException;
 #[Title('IMS item mapping')]
 class Index extends Component
 {
+    use SortsTable;
+
     public string $search = '';
+
+    /** A sortOptions() key, or '' for the default order (by type, then name). */
+    public string $sortBy = '';
+
+    public string $sortDirection = 'asc';
 
     /** 'all' or 'unmapped'. */
     public string $filter = 'all';
@@ -43,10 +51,61 @@ class Index extends Component
     #[Computed]
     public function rows(): Collection
     {
-        return $this->allRows()
+        $rows = $this->allRows()
             ->filter(fn (array $row): bool => $this->filter !== 'unmapped' || $row['equipment_type_id'] === null)
             ->filter(fn (array $row): bool => $this->search === '' || str_contains(mb_strtolower(($row['code'] ?? '').' '.($row['name'] ?? '')), mb_strtolower($this->search)))
             ->values();
+
+        return $this->sortRows($rows);
+    }
+
+    /** @return array<string, string> */
+    public function sortOptions(): array
+    {
+        return [
+            'code' => __('Item code'),
+            'name' => __('Item name'),
+            'equipment_type' => __('Equipment type'),
+            'device_count' => __('Devices'),
+        ];
+    }
+
+    /** The list is not paginated: only drop the computed copy. */
+    protected function afterSort(): void
+    {
+        unset($this->rows);
+    }
+
+    /**
+     * Sorts by the chosen column, empty values last in both directions, then by IMS item id.
+     *
+     * @param  Collection<int, array{ims_inventory_item_id: int, code: string|null, name: string|null, equipment_type_id: int|null, equipment_type_name: string|null, device_count: int, in_ims: bool}>  $rows
+     * @return Collection<int, array{ims_inventory_item_id: int, code: string|null, name: string|null, equipment_type_id: int|null, equipment_type_name: string|null, device_count: int, in_ims: bool}>
+     */
+    private function sortRows(Collection $rows): Collection
+    {
+        $column = $this->sortColumn();
+
+        if ($column === null) {
+            return $rows;
+        }
+
+        $key = $column === 'equipment_type' ? 'equipment_type_name' : $column;
+        $sign = $this->sortDirection() === 'desc' ? -1 : 1;
+
+        return $rows->sort(function (array $first, array $second) use ($key, $sign): int {
+            $a = $first[$key];
+            $b = $second[$key];
+            $emptyLast = ($a === null || $a === '') <=> ($b === null || $b === '');
+
+            if ($emptyLast !== 0) {
+                return $emptyLast;
+            }
+
+            $compared = is_int($a) ? $a <=> $b : mb_strtolower((string) $a) <=> mb_strtolower((string) $b);
+
+            return $compared * $sign ?: $first['ims_inventory_item_id'] <=> $second['ims_inventory_item_id'];
+        })->values();
     }
 
     /**

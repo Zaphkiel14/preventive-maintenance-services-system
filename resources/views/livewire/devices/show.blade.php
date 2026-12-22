@@ -1,4 +1,4 @@
-<div class="space-y-6">
+<div class="flex flex-col gap-6">
     @php
         $device = $this->device;
         $type = $this->resolvedType;
@@ -17,27 +17,29 @@
         ];
     @endphp
 
-    <div class="flex flex-wrap items-start justify-between gap-3">
-    <div class="min-w-0">
-        <flux:link :href="route('devices.index')" wire:navigate class="text-sm">&larr; {{ __('All devices') }}</flux:link>
-        <flux:heading size="xl" level="1" class="mt-1">{{ $device->description ?: ($device->brand.' '.$device->model) }}</flux:heading>
-        <div class="mt-2 flex flex-wrap items-center gap-2">
-            <flux:badge size="sm" :color="$device->source->color()">{{ $device->source->label() }}</flux:badge>
-            @if ($device->registration_status !== \App\Enums\RegistrationStatus::NotRequired)
-                <flux:badge size="sm" :color="$device->registration_status->color()">{{ $device->registration_status->label() }}</flux:badge>
-            @endif
-            @if ($device->ims_document_status)
-                <flux:badge size="sm" :color="$device->ims_document_status->color()">{{ $device->ims_document_status->label() }}</flux:badge>
+    <flux:card>
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0">
+            <flux:link :href="route('devices.index')" wire:navigate class="text-sm">&larr; {{ __('All devices') }}</flux:link>
+            <flux:heading size="xl" level="1" class="mt-1">{{ $device->description ?: ($device->brand.' '.$device->model) }}</flux:heading>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+                <flux:badge size="sm" :color="$device->source->color()">{{ $device->source->label() }}</flux:badge>
+                @if ($device->registration_status !== \App\Enums\RegistrationStatus::NotRequired)
+                    <flux:badge size="sm" :color="$device->registration_status->color()">{{ $device->registration_status->label() }}</flux:badge>
+                @endif
+                @if ($device->ims_document_status)
+                    <flux:badge size="sm" :color="$device->ims_document_status->color()">{{ $device->ims_document_status->label() }}</flux:badge>
+                @endif
+            </div>
+        </div>
+
+            @if ($this->draftLog)
+                <flux:button variant="primary" icon="pencil-square" :href="route('maintenance-logs.edit', $this->draftLog)" wire:navigate class="w-full sm:w-auto">{{ __('Resume draft') }}</flux:button>
+            @elseif ($this->canLog)
+                <flux:button variant="primary" icon="wrench-screwdriver" :href="route('maintenance-logs.create', $device)" wire:navigate class="w-full sm:w-auto">{{ __('Log maintenance') }}</flux:button>
             @endif
         </div>
-    </div>
-
-        @if ($this->draftLog)
-            <flux:button variant="primary" icon="pencil-square" :href="route('maintenance-logs.edit', $this->draftLog)" wire:navigate class="w-full sm:w-auto">{{ __('Resume draft') }}</flux:button>
-        @elseif ($this->canLog)
-            <flux:button variant="primary" icon="wrench-screwdriver" :href="route('maintenance-logs.create', $device)" wire:navigate class="w-full sm:w-auto">{{ __('Log maintenance') }}</flux:button>
-        @endif
-    </div>
+    </flux:card>
 
     @if ($device->isReadOnly())
         <flux:callout variant="secondary" icon="lock-closed" :heading="__('This device is read-only')">
@@ -155,8 +157,8 @@
                 <div class="flex flex-wrap items-center gap-2">
                     <flux:heading level="2" size="lg">{{ __('Registration with IMS') }}</flux:heading>
                     @if ($device->registration_status !== \App\Enums\RegistrationStatus::NotRequired)
-                <flux:badge size="sm" :color="$device->registration_status->color()">{{ $device->registration_status->label() }}</flux:badge>
-            @endif
+                        <flux:badge size="sm" :color="$device->registration_status->color()">{{ $device->registration_status->label() }}</flux:badge>
+                    @endif
                 </div>
 
                 @if ($this->canResubmit)
@@ -200,7 +202,7 @@
                     <flux:table.rows>
                         @foreach ($this->registrationRequests as $request)
                             <flux:table.row :key="$request->id">
-                                <flux:table.cell data-label="{{ __('Requested') }}">{{ $request->created_at?->format('M j, Y g:i A') }}</flux:table.cell>
+                                <flux:table.cell variant="strong" data-label="{{ __('Requested') }}">{{ $request->created_at?->format('M j, Y g:i A') }}</flux:table.cell>
                                 <flux:table.cell data-label="{{ __('Status') }}"><flux:badge size="sm" :color="$request->status->color()">{{ $request->status->label() }}</flux:badge></flux:table.cell>
                                 <flux:table.cell data-label="{{ __('Attempts') }}" align="end">{{ $request->attempts }}</flux:table.cell>
                                 <flux:table.cell data-label="{{ __('IMS reference') }}">{{ $request->external_ref ?: '—' }}</flux:table.cell>
@@ -213,49 +215,50 @@
         </flux:card>
     @endif
 
-    <div class="space-y-3">
-        <flux:heading level="2" size="lg">{{ __('Maintenance history') }}</flux:heading>
+    <flux:card>
+        <flux:heading level="2" size="lg" class="mb-4">{{ __('Maintenance history') }}</flux:heading>
 
-        <flux:card class="p-0">
-            <flux:table class="stack-table">
-                <flux:table.columns>
-                    <flux:table.column>{{ __('Date') }}</flux:table.column>
-                    <flux:table.column>{{ __('Checklist') }}</flux:table.column>
-                    <flux:table.column>{{ __('Status') }}</flux:table.column>
-                    <flux:table.column>{{ __('Condition after') }}</flux:table.column>
-                    <flux:table.column>{{ __('Performed by') }}</flux:table.column>
-                    <flux:table.column>{{ __('Next due') }}</flux:table.column>
-                    <flux:table.column>{{ __('Remarks') }}</flux:table.column>
-                </flux:table.columns>
+        <flux:table :paginate="$this->logs" class="stack-table transition-opacity"
+            wire:loading.delay.class="opacity-60" wire:target="gotoPage,nextPage,previousPage,setPage">
+            <flux:table.columns>
+                <flux:table.column>{{ __('Date') }}</flux:table.column>
+                <flux:table.column>{{ __('Checklist') }}</flux:table.column>
+                <flux:table.column>{{ __('Status') }}</flux:table.column>
+                <flux:table.column>{{ __('Condition after') }}</flux:table.column>
+                <flux:table.column>{{ __('Performed by') }}</flux:table.column>
+                <flux:table.column>{{ __('Next due') }}</flux:table.column>
+                <flux:table.column>{{ __('Remarks') }}</flux:table.column>
+            </flux:table.columns>
 
-                <flux:table.rows>
-                    @forelse ($this->logs as $log)
-                        <flux:table.row :key="$log->id">
-                            <flux:table.cell data-label="{{ __('Date') }}"><flux:link :href="route('maintenance-logs.show', $log)" wire:navigate>{{ $log->performed_at?->format('M j, Y') ?? __('Draft') }}</flux:link></flux:table.cell>
-                            <flux:table.cell data-label="{{ __('Checklist') }}">{{ $log->checklistTemplate?->name ?? '—' }}</flux:table.cell>
-                            <flux:table.cell data-label="{{ __('Status') }}"><flux:badge size="sm" :color="$log->status->color()">{{ $log->status->label() }}</flux:badge></flux:table.cell>
-                            <flux:table.cell data-label="{{ __('Condition after') }}">
-                                @if ($log->condition_after)
-                                    <flux:badge size="sm" :color="$log->condition_after->color()">{{ $log->condition_after->label() }}</flux:badge>
-                                @else
-                                    —
-                                @endif
-                            </flux:table.cell>
-                            <flux:table.cell data-label="{{ __('Performed by') }}">{{ $log->performer?->name ?? '—' }}</flux:table.cell>
-                            <flux:table.cell data-label="{{ __('Next due') }}">{{ $log->next_due_on?->format('M j, Y') ?? '—' }}</flux:table.cell>
-                            <flux:table.cell data-label="{{ __('Remarks') }}">{{ $log->remarks ?: '—' }}</flux:table.cell>
-                        </flux:table.row>
-                    @empty
-                        <flux:table.row>
-                            <flux:table.cell colspan="7" class="py-10 text-center">
-                                <flux:text>{{ __('No maintenance recorded yet.') }}</flux:text>
-                            </flux:table.cell>
-                        </flux:table.row>
-                    @endforelse
-                </flux:table.rows>
-            </flux:table>
-        </flux:card>
-
-        {{ $this->logs->links() }}
-    </div>
+            <flux:table.rows>
+                @forelse ($this->logs as $log)
+                    <flux:table.row :key="$log->id">
+                        <flux:table.cell variant="strong" data-label="{{ __('Date') }}"><flux:link :href="route('maintenance-logs.show', $log)" wire:navigate>{{ $log->performed_at?->format('M j, Y') ?? __('Draft') }}</flux:link></flux:table.cell>
+                        <flux:table.cell data-label="{{ __('Checklist') }}">{{ $log->checklistTemplate?->name ?? '—' }}</flux:table.cell>
+                        <flux:table.cell data-label="{{ __('Status') }}"><flux:badge size="sm" :color="$log->status->color()">{{ $log->status->label() }}</flux:badge></flux:table.cell>
+                        <flux:table.cell data-label="{{ __('Condition after') }}">
+                            @if ($log->condition_after)
+                                <flux:badge size="sm" :color="$log->condition_after->color()">{{ $log->condition_after->label() }}</flux:badge>
+                            @else
+                                —
+                            @endif
+                        </flux:table.cell>
+                        <flux:table.cell data-label="{{ __('Performed by') }}">{{ $log->performer?->name ?? '—' }}</flux:table.cell>
+                        <flux:table.cell data-label="{{ __('Next due') }}">{{ $log->next_due_on?->format('M j, Y') ?? '—' }}</flux:table.cell>
+                        <flux:table.cell data-label="{{ __('Remarks') }}">{{ $log->remarks ?: '—' }}</flux:table.cell>
+                    </flux:table.row>
+                @empty
+                    <flux:table.row>
+                        <flux:table.cell colspan="7">
+                            <div class="flex flex-col items-center justify-center gap-2 py-8 text-center">
+                                <flux:icon name="inbox" variant="outline" class="size-8 text-zinc-400" />
+                                <flux:heading size="sm">{{ __('No maintenance history') }}</flux:heading>
+                                <flux:text size="sm" class="text-zinc-500">{{ __('No maintenance recorded yet.') }}</flux:text>
+                            </div>
+                        </flux:table.cell>
+                    </flux:table.row>
+                @endforelse
+            </flux:table.rows>
+        </flux:table>
+    </flux:card>
 </div>

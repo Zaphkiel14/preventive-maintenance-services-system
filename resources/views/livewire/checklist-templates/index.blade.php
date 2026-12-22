@@ -1,55 +1,76 @@
-<div class="space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <flux:heading size="xl" level="1">{{ __('Checklists') }}</flux:heading>
-            <flux:text class="mt-1">{{ __('What gets checked during maintenance. Each equipment type has one active checklist; changing one that has been used creates a new version.') }}</flux:text>
-        </div>
+<flux:card>
+    <div class="mb-4">
+        <flux:heading size="xl" level="1">{{ __('Checklists') }}</flux:heading>
+        <flux:text class="mt-1">{{ __('What gets checked during maintenance. Each equipment type has one active checklist; changing one that has been used creates a new version.') }}</flux:text>
+    </div>
 
-        <flux:button variant="primary" icon="plus" x-on:click="$dispatch('edit-checklist-template', { typeId: {{ $equipmentTypeId ?? 'null' }} })">
+    {{-- Toolbar --}}
+    <div class="mb-4 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+        <flux:select size="sm" class="w-full md:w-64" wire:model.live="equipmentTypeId" :aria-label="__('Equipment type')">
+            <flux:select.option value="">{{ __('All equipment types') }}</flux:select.option>
+            @foreach ($this->equipmentTypes as $type)
+                <flux:select.option :value="$type->id">{{ $type->name }}</flux:select.option>
+            @endforeach
+        </flux:select>
+
+        <flux:button size="sm" variant="primary" icon="plus" x-on:click="$dispatch('edit-checklist-template', { typeId: {{ $equipmentTypeId ?? 'null' }} })">
             {{ __('Add checklist') }}
         </flux:button>
     </div>
 
-    <flux:select wire:model.live="equipmentTypeId" :label="__('Equipment type')" class="max-w-xs">
-        <flux:select.option value="">{{ __('All equipment types') }}</flux:select.option>
-        @foreach ($this->equipmentTypes as $type)
-            <flux:select.option :value="$type->id">{{ $type->name }}</flux:select.option>
-        @endforeach
-    </flux:select>
-
+    <x-table-sort :options="$this->sortOptions()" :sort-by="$sortBy" :direction="$sortDirection" default-order />
     <x-result-count :total="$this->templates->count()" />
 
-    <flux:card class="p-0">
-        <flux:table class="stack-table">
-            <flux:table.columns>
-                <flux:table.column>{{ __('Checklist') }}</flux:table.column>
-                <flux:table.column>{{ __('Equipment type') }}</flux:table.column>
-                <flux:table.column>{{ __('Frequency') }}</flux:table.column>
-                <flux:table.column align="end">{{ __('Version') }}</flux:table.column>
-                <flux:table.column align="end">{{ __('Items') }}</flux:table.column>
-                <flux:table.column>{{ __('Status') }}</flux:table.column>
-                <flux:table.column><span class="sr-only">{{ __('Actions') }}</span></flux:table.column>
-            </flux:table.columns>
+    <flux:table class="stack-table transition-opacity"
+        wire:loading.delay.class="opacity-60" wire:target="equipmentTypeId,sort">
+        <flux:table.columns>
+            <flux:table.column sortable :sorted="$sortBy === 'name'" :aria-sort="$sortBy === 'name' ? ($sortDirection === 'asc' ? 'ascending' : 'descending') : null" :direction="$sortDirection"
+                wire:click="sort('name')">
+                {{ __('Checklist') }}
+            </flux:table.column>
+            <flux:table.column sortable :sorted="$sortBy === 'equipment_type'" :aria-sort="$sortBy === 'equipment_type' ? ($sortDirection === 'asc' ? 'ascending' : 'descending') : null" :direction="$sortDirection"
+                wire:click="sort('equipment_type')">
+                {{ __('Equipment type') }}
+            </flux:table.column>
+            <flux:table.column sortable :sorted="$sortBy === 'frequency'" :aria-sort="$sortBy === 'frequency' ? ($sortDirection === 'asc' ? 'ascending' : 'descending') : null" :direction="$sortDirection"
+                wire:click="sort('frequency')">
+                {{ __('Frequency') }}
+            </flux:table.column>
+            <flux:table.column align="end" sortable :sorted="$sortBy === 'version'" :aria-sort="$sortBy === 'version' ? ($sortDirection === 'asc' ? 'ascending' : 'descending') : null" :direction="$sortDirection"
+                wire:click="sort('version')">
+                {{ __('Version') }}
+            </flux:table.column>
+            <flux:table.column align="end" sortable :sorted="$sortBy === 'items_count'" :aria-sort="$sortBy === 'items_count' ? ($sortDirection === 'asc' ? 'ascending' : 'descending') : null" :direction="$sortDirection"
+                wire:click="sort('items_count')">
+                {{ __('Items') }}
+            </flux:table.column>
+            <flux:table.column sortable :sorted="$sortBy === 'status'" :aria-sort="$sortBy === 'status' ? ($sortDirection === 'asc' ? 'ascending' : 'descending') : null" :direction="$sortDirection"
+                wire:click="sort('status')">
+                {{ __('Status') }}
+            </flux:table.column>
+            <flux:table.column />
+        </flux:table.columns>
 
-            <flux:table.rows>
-                @forelse ($this->templates as $template)
-                    <flux:table.row :key="$template->id">
-                        <flux:table.cell data-label="{{ __('Checklist') }}" class="font-medium">
-                            <flux:link :href="route('checklist-templates.show', $template)" wire:navigate>{{ $template->name }}</flux:link>
-                        </flux:table.cell>
-                        <flux:table.cell data-label="{{ __('Equipment type') }}">{{ $template->equipmentType->name }}</flux:table.cell>
-                        <flux:table.cell data-label="{{ __('Frequency') }}">
-                            <flux:badge size="sm" :color="$template->frequency->color()">{{ $template->frequency->label() }}</flux:badge>
-                        </flux:table.cell>
-                        <flux:table.cell data-label="{{ __('Version') }}" align="end">v{{ $template->version }}</flux:table.cell>
-                        <flux:table.cell data-label="{{ __('Items') }}" align="end">{{ $template->items_count }}</flux:table.cell>
-                        <flux:table.cell data-label="{{ __('Status') }}">
-                            <flux:badge size="sm" :color="$template->is_active ? 'green' : 'zinc'">{{ $template->is_active ? __('Active') : __('Inactive') }}</flux:badge>
-                            @if ($template->maintenance_logs_count > 0)
-                                <flux:badge size="sm" color="zinc" class="ms-1">{{ __('In use') }}</flux:badge>
-                            @endif
-                        </flux:table.cell>
-                        <flux:table.cell>
+        <flux:table.rows>
+            @forelse ($this->templates as $template)
+                <flux:table.row :key="$template->id">
+                    <flux:table.cell variant="strong" data-label="{{ __('Checklist') }}">
+                        <flux:link :href="route('checklist-templates.show', $template)" wire:navigate>{{ $template->name }}</flux:link>
+                    </flux:table.cell>
+                    <flux:table.cell data-label="{{ __('Equipment type') }}">{{ $template->equipmentType->name }}</flux:table.cell>
+                    <flux:table.cell data-label="{{ __('Frequency') }}">
+                        <flux:badge size="sm" :color="$template->frequency->color()">{{ $template->frequency->label() }}</flux:badge>
+                    </flux:table.cell>
+                    <flux:table.cell data-label="{{ __('Version') }}" align="end">v{{ $template->version }}</flux:table.cell>
+                    <flux:table.cell data-label="{{ __('Items') }}" align="end">{{ $template->items_count }}</flux:table.cell>
+                    <flux:table.cell data-label="{{ __('Status') }}">
+                        <flux:badge size="sm" :color="$template->is_active ? 'green' : 'zinc'">{{ $template->is_active ? __('Active') : __('Inactive') }}</flux:badge>
+                        @if ($template->maintenance_logs_count > 0)
+                            <flux:badge size="sm" color="zinc" class="ms-1">{{ __('In use') }}</flux:badge>
+                        @endif
+                    </flux:table.cell>
+                    <flux:table.cell>
+                        <div class="flex justify-end">
                             <flux:dropdown align="end">
                                 <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" inset="top bottom" :aria-label="__('Actions for :name', ['name' => $template->name])" />
 
@@ -74,18 +95,22 @@
                                     @endif
                                 </flux:menu>
                             </flux:dropdown>
-                        </flux:table.cell>
-                    </flux:table.row>
-                @empty
-                    <flux:table.row>
-                        <flux:table.cell colspan="7" class="py-10 text-center">
-                            <flux:text>{{ __('No checklists yet. Add the first one.') }}</flux:text>
-                        </flux:table.cell>
-                    </flux:table.row>
-                @endforelse
-            </flux:table.rows>
-        </flux:table>
-    </flux:card>
+                        </div>
+                    </flux:table.cell>
+                </flux:table.row>
+            @empty
+                <flux:table.row>
+                    <flux:table.cell colspan="7">
+                        <div class="flex flex-col items-center justify-center gap-2 py-8 text-center">
+                            <flux:icon name="inbox" variant="outline" class="size-8 text-zinc-400" />
+                            <flux:heading size="sm">{{ __('No checklists found') }}</flux:heading>
+                            <flux:text size="sm" class="text-zinc-500">{{ __('No checklists yet. Add the first one.') }}</flux:text>
+                        </div>
+                    </flux:table.cell>
+                </flux:table.row>
+            @endforelse
+        </flux:table.rows>
+    </flux:table>
 
     <livewire:checklist-templates.edit />
-</div>
+</flux:card>

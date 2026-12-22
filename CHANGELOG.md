@@ -14,12 +14,20 @@
 - A Devices screen. Find any ICT equipment by property number, serial, brand, model or custodian, and filter by type, location, source or status (overdue dates are marked). Each device has a page with its details, maintenance history and equipment type. You can also record equipment that isn't in the inventory system yet: PMSS warns you when the serial is already recorded and refuses a property number that's already in use.
 - Maintenance logging. Start a log from a device's page, work through its checklist on a phone or computer (large, coloured pass/fail and yes/no buttons that clearly show your answer, plus readings and notes), record the actions taken and the condition afterwards, and save it as a draft or complete it. Completing a log sets the device's next due date from the checklist's frequency. Completed logs can't be changed.
 - Equipment that exists only on paper is now sent to the inventory system for registration automatically (every 15 minutes). The device page shows its progress and, if the inventory system rejects it, the reason and a Resubmit button. Once the inventory system finalizes the record, the device gets its property number and keeps its maintenance history.
+- The Devices, Equipment types, IMS item mapping and Checklists lists can be sorted. Click a column header, or use the Sort by menu on phones. Blank values always go last.
 
 ### Changed
 
+- Pages now use the same card layout as the inventory system, with the search, filters and main button in a toolbar above each table.
 - The first administrator account now comes from the `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` settings, the same way as the inventory system. In production, seeding stops if the email or password is missing.
 - The login, forgot password, reset password and confirm password pages now use a card design with the hospital logo and app name, matching the inventory system.
 - The sidebar now matches the inventory system. It can collapse to icons, and Configurations sits at the bottom (Profile, Security and Appearance for now).
 - Muted text, badges and error messages are easier to read in light and dark mode.
 - New look: emerald accent colour.
 - Breadcrumbs on device, checklist and maintenance log pages now show the real name of the page.
+
+### Fixed
+
+- Dates and times now follow Philippine time (`APP_TIMEZONE`, `Asia/Manila` by default), the same as the inventory system. They were 8 hours behind, so before 8 AM "today" and overdue dates could be a day off.
+- Tables no longer touch the edge of their card, and on phones each row's action buttons sit on the right without an "Actions" label.
+- Running the automated tests can no longer clear the local development database.

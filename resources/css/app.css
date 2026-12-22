@@ -94,6 +94,12 @@ select:focus[data-flux-control] {
     @apply outline-hidden ring-2 ring-accent ring-offset-2 ring-offset-accent-foreground;
 }
 
+/* Make the table's scroll area the containing block, so absolutely positioned children
+   (e.g. sr-only column labels) are clipped by it instead of widening the page on phones. */
+ui-table-scroll-area {
+    position: relative;
+}
+
 /* Dim the page behind every open Flux modal (Flux's default is a faint 10% black) so the modal stands out. */
 [data-flux-modal] > dialog::backdrop {
     background-color: rgb(9 9 11 / 0.55);
@@ -135,18 +141,11 @@ select:focus[data-flux-control] {
         white-space: normal;
     }
 
-    /* Header row: only the controls (sort buttons, select-all) stay, as a wrapped "Sort by" bar. */
+    /* Column headers are hidden: <x-table-sort> above the table sorts on phones. A header select-all
+       checkbox stays; otherwise the header takes no space. stack-table.js still reads its labels. */
     table.stack-table thead,
     table.stack-table thead tr {
         display: block;
-    }
-
-    table.stack-table thead tr {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.25rem 1rem;
-        padding: 0 0 0.5rem;
     }
 
     table.stack-table thead th {
@@ -156,18 +155,9 @@ select:focus[data-flux-control] {
         position: static !important;
     }
 
-    table.stack-table thead th:has([data-flux-table-sortable], input[type="checkbox"]) {
+    table.stack-table thead th:has(input[type="checkbox"]) {
         display: block;
-    }
-
-    table.stack-table thead tr:has([data-flux-table-sortable])::before {
-        content: "Sort by";
-        font-size: 0.75rem;
-        color: var(--color-zinc-500);
-    }
-
-    .dark table.stack-table thead tr:has([data-flux-table-sortable])::before {
-        color: var(--color-zinc-400);
+        padding: 0 0 0.5rem;
     }
 
     table.stack-table tbody tr {

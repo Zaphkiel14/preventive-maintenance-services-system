@@ -1,9 +1,9 @@
-<div class="mx-auto max-w-2xl space-y-6">
-    <div>
+<div class="mx-auto flex max-w-2xl flex-col gap-6">
+    <flux:card>
         <flux:link :href="route('devices.show', $this->device)" wire:navigate class="text-sm">&larr; {{ __('Back to device') }}</flux:link>
         <flux:heading size="xl" level="1" class="mt-1">{{ __('Log maintenance') }}</flux:heading>
         <flux:text class="mt-1">{{ $this->device->description ?: ($this->device->brand.' '.$this->device->model) }} · {{ $this->device->property_number ?: __('No property number') }}</flux:text>
-    </div>
+    </flux:card>
 
     @error('form.blocked')
         <flux:callout variant="danger" icon="exclamation-triangle" :heading="$message" />
