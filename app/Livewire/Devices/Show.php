@@ -62,12 +62,12 @@ class Show extends Component
     #[Computed]
     public function logs(): LengthAwarePaginator
     {
-        return $this->device()->maintenanceLogs()
+        return MaintenanceLogs::query()
+            ->where('device_id', $this->deviceId)
             ->with(['performer', 'checklistTemplate'])
-            // Unfinished work first; a cancelled log has no finish time, so it sits at the day it was called off.
+            // Unfinished work first.
             ->orderByRaw('case when status in (?, ?) then 0 else 1 end', [MaintenanceLogStatus::Draft->value, MaintenanceLogStatus::Pending->value])
-            ->orderByRaw('coalesce(performed_at, cancelled_at) desc')
-            ->orderByDesc('id')
+            ->latestClosedFirst()
             ->paginate(10, pageName: 'history');
     }
 

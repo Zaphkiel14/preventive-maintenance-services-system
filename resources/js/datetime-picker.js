@@ -109,14 +109,18 @@ export function datetimePicker(config = {}) {
     const locale = config.locale || undefined
 
     return {
-        value: null,
+        // Never null: Livewire cannot put null back into a string property and the request crashes.
+        value: '',
         open: false,
         withTime,
         step,
         timeZone: config.timeZone,
         weekStart: Number(config.weekStart) || 0,
-        min: bound(config.min, withTime, false),
-        max: bound(config.max, withTime, true),
+        // Read from data-min / data-max. They must stay out of the x-data config: a changed config string makes
+        // Alpine build the component again on the next Livewire response, which would push an empty value back.
+        min: null,
+        max: null,
+        boundsObserver: null,
         view: { year: 2000, month: 1 },
         /** 'days' (calendar), 'months' (pick a month of view.year) or 'years' (pick a year). */
         mode: 'days',
@@ -126,12 +130,25 @@ export function datetimePicker(config = {}) {
         alignEnd: config.align === 'end',
 
         init() {
+            this.value ??= ''
+            this.readBounds()
+            this.boundsObserver = new MutationObserver(() => this.readBounds())
+            this.boundsObserver.observe(this.$root, { attributeFilter: ['data-min', 'data-max'] })
             this.showMonthOf(this.parts ?? this.now())
 
             // Follow changes made from the server while the panel is closed.
             this.$watch('value', () => {
                 if (!this.open && this.parts) this.showMonthOf(this.parts)
             })
+        },
+
+        destroy() {
+            this.boundsObserver?.disconnect()
+        },
+
+        readBounds() {
+            this.min = bound(this.$root.dataset.min, withTime, false)
+            this.max = bound(this.$root.dataset.max, withTime, true)
         },
 
         now() {
@@ -384,7 +401,7 @@ export function datetimePicker(config = {}) {
         },
 
         clear() {
-            this.value = null
+            this.value = ''
             this.$dispatch('field-edited')
             this.close(true)
         },

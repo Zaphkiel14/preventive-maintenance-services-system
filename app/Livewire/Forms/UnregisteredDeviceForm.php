@@ -45,7 +45,7 @@ class UnregisteredDeviceForm extends Form
 
     public string $location_detail = '';
 
-    public string $date_acquired = '';
+    public ?string $date_acquired = '';
 
     /** The technician confirms a same-serial device is a different unit. */
     public bool $confirmDuplicate = false;

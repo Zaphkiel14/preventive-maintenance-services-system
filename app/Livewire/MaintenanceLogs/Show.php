@@ -3,6 +3,7 @@
 namespace App\Livewire\MaintenanceLogs;
 
 use App\Enums\MaintenanceLogStatus;
+use App\Livewire\Concerns\ShowsDeviceHistory;
 use App\Livewire\Forms\MaintenanceLogForm;
 use App\Models\ChecklistTemplateSections;
 use App\Models\MaintenanceLogItems;
@@ -22,6 +23,8 @@ use Livewire\Component;
 #[Title('Maintenance log')]
 class Show extends Component
 {
+    use ShowsDeviceHistory;
+
     #[Locked]
     public int $logId;
 

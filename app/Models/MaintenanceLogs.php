@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\DeviceCondition;
 use App\Enums\MaintenanceKind;
 use App\Enums\MaintenanceLogStatus;
+use Carbon\CarbonInterface;
 use Database\Factories\MaintenanceLogsFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -169,6 +170,41 @@ class MaintenanceLogs extends Model
     public function actions(): HasMany
     {
         return $this->hasMany(MaintenanceActions::class, 'maintenance_log_id');
+    }
+
+    /** When a finished log was closed: cancelled_at if it was called off, else performed_at; null while unfinished. */
+    public function closedAt(): ?CarbonInterface
+    {
+        return match ($this->status) {
+            MaintenanceLogStatus::Cancelled => $this->cancelled_at,
+            MaintenanceLogStatus::Completed => $this->performed_at,
+            default => null,
+        };
+    }
+
+    /**
+     * Completed or cancelled.
+     *
+     * @param  Builder<MaintenanceLogs>  $query
+     * @return Builder<MaintenanceLogs>
+     */
+    public function scopeClosed(Builder $query): Builder
+    {
+        return $query->whereIn('status', [MaintenanceLogStatus::Completed, MaintenanceLogStatus::Cancelled]);
+    }
+
+    /**
+     * Newest first by closedAt().
+     *
+     * @param  Builder<MaintenanceLogs>  $query
+     * @return Builder<MaintenanceLogs>
+     */
+    public function scopeLatestClosedFirst(Builder $query): Builder
+    {
+        return $query
+            // A cancelled log may still carry a typed finish time, so go by the status.
+            ->orderByRaw('case when status = ? then cancelled_at else performed_at end desc', [MaintenanceLogStatus::Cancelled->value])
+            ->orderByDesc('id');
     }
 
     /**

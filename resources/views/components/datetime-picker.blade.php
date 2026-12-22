@@ -47,14 +47,12 @@ For dates only, use <x-date-picker>, which wraps this component.
     $minuteStep = max(1, min(60, (int) $minuteStep));
     $ariaLabel = $attributes->get('aria-label') ?? $label ?? $placeholder;
 
+    // Only what never changes between renders: a different x-data string rebuilds the component and loses the value.
     $config = [
         'time' => (bool) $time,
-        'min' => $min,
-        'max' => $max,
         'minuteStep' => $minuteStep,
         'weekStart' => (int) $weekStart,
         'align' => $align === 'end' ? 'end' : 'start',
-        'disabled' => (bool) $disabled,
         'timeZone' => config('app.timezone'),
         'locale' => str_replace('_', '-', app()->getLocale()),
     ];
@@ -72,7 +70,7 @@ For dates only, use <x-date-picker>, which wraps this component.
     <div class="relative w-full" x-data="datetimePicker(@js($config))" x-modelable="value"
         {{ $attributes->whereStartsWith('wire:model') }} x-on:click.outside="close()"
         x-on:keydown.escape="if (open) { $event.preventDefault(); $event.stopPropagation(); back() }"
-        data-datetime-picker>
+        data-datetime-picker @if ($min) data-min="{{ $min }}" @endif @if ($max) data-max="{{ $max }}" @endif>
 
         {{-- Trigger --}}
         <button type="button" x-ref="trigger" x-on:click="toggle()"

@@ -48,3 +48,18 @@ test('the shared components render', function (string $template) {
     'cartesian chart' => '<x-chart :value="[1, 2]" :columns="[\'value\' => \'Total\']"><x-chart.line /><x-chart.area /><x-chart.bar /><x-chart.point /><x-chart.axis /><x-chart.cursor /><x-chart.tooltip /><x-chart.legend /></x-chart>',
     'round charts' => '<x-chart :value="[\'Done\' => 1]"><x-chart.pie /><x-chart.donut>1</x-chart.donut><x-chart.ring /></x-chart>',
 ]);
+
+test('a picker keeps the same x-data when its limits change', function () {
+    // A different x-data string makes Alpine rebuild the picker, which wipes the chosen date.
+    $render = fn (string $min, string $max): string => Blade::render(
+        '<x-datetime-picker label="Finished" :min="$min" :max="$max" />', compact('min', 'max'),
+    );
+    $xData = fn (string $html): string => preg_match('/x-data="(datetimePicker\(.*?)"/s', $html, $match) === 1 ? $match[1] : '';
+
+    $first = $render('2026-01-01T00:00', '2026-06-15T09:00');
+    $later = $render('2026-02-01T00:00', '2026-06-15T09:05');
+
+    expect($xData($first))->not->toBe('')->toBe($xData($later))
+        ->and($first)->toContain('data-min="2026-01-01T00:00"', 'data-max="2026-06-15T09:00"')
+        ->and($later)->toContain('data-min="2026-02-01T00:00"', 'data-max="2026-06-15T09:05"');
+});

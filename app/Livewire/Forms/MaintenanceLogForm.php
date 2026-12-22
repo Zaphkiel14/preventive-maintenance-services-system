@@ -51,12 +51,13 @@ class MaintenanceLogForm extends Form
 
     /**
      * Date and time finished, local, as <x-datetime-picker> sends it (Y-m-d\TH:i). Left empty, it becomes the moment the
-     * log is completed.
+     * log is completed. The picker sends null when empty, so both dates must accept it: Livewire unsets a property that
+     * can't, and the next request then fails.
      */
-    public string $performed_at = '';
+    public ?string $performed_at = '';
 
     /** Date and time started, in the same format. */
-    public string $started_at = '';
+    public ?string $started_at = '';
 
     public string $conducted_by_position = '';
 
@@ -163,7 +164,7 @@ class MaintenanceLogForm extends Form
         }
 
         $log = $this->editableLog();
-        $this->validate($this->rulesFor($log, strict: false) + $this->pendingReasonRules(required: $log->status === MaintenanceLogStatus::Pending));
+        $this->validate($this->rulesFor($log, strict: false) + $this->pendingReasonRules(required: $log->status === MaintenanceLogStatus::Pending), [], $this->attributeNames($log));
 
         return DB::transaction(function (): MaintenanceLogs {
             $log = $this->editableLog(lock: true);
@@ -180,7 +181,7 @@ class MaintenanceLogForm extends Form
     public function markPending(): MaintenanceLogs
     {
         $log = $this->editableLog();
-        $this->validate($this->rulesFor($log, strict: false) + $this->pendingReasonRules(required: true));
+        $this->validate($this->rulesFor($log, strict: false) + $this->pendingReasonRules(required: true), [], $this->attributeNames($log));
 
         return DB::transaction(function (): MaintenanceLogs {
             $log = $this->editableLog(lock: true);
@@ -261,7 +262,7 @@ class MaintenanceLogForm extends Form
     public function complete(): MaintenanceLogs
     {
         $log = $this->editableLog();
-        $this->validate($this->rulesFor($log, strict: true));
+        $this->validate($this->rulesFor($log, strict: true), [], $this->attributeNames($log));
 
         return DB::transaction(function () use ($log): MaintenanceLogs {
             // The device first, as when starting, so the two can't deadlock.
@@ -275,7 +276,7 @@ class MaintenanceLogForm extends Form
             $this->persist($log);
 
             // To the minute, like the start time, so a log finished in the minute it started is not "before" it.
-            $performedAt = $this->performed_at === '' ? CarbonImmutable::now()->startOfMinute() : CarbonImmutable::parse($this->performed_at);
+            $performedAt = blank($this->performed_at) ? CarbonImmutable::now()->startOfMinute() : CarbonImmutable::parse($this->performed_at);
             $nextDue = app(MaintenanceSchedule::class)->recordCompletion($device, $log->kind, $performedAt);
 
             $log->update([
@@ -379,6 +380,34 @@ class MaintenanceLogForm extends Form
         }
     }
 
+    /**
+     * Readable names for the rows of the log, whose keys carry ids; with the names from validationAttributes(), which
+     * passing any here would otherwise replace.
+     *
+     * @return array<string, string>
+     */
+    private function attributeNames(MaintenanceLogs $log): array
+    {
+        $names = $this->validationAttributes();
+
+        foreach ($log->items as $item) {
+            $names["answers.{$item->id}.response"] = __('answer');
+            $names["answers.{$item->id}.remarks"] = __('remarks');
+        }
+
+        foreach ($log->fields as $field) {
+            $names["fields.{$field->id}"] = $field->label;
+        }
+
+        foreach (array_keys($this->actions) as $index) {
+            $names["actions.{$index}.action_type"] = __('action');
+            $names["actions.{$index}.description"] = __('description');
+            $names["actions.{$index}.parts_used"] = __('parts used');
+        }
+
+        return $names;
+    }
+
     /** @return array<string, list<string>> */
     private function pendingReasonRules(bool $required): array
     {
@@ -459,7 +488,7 @@ class MaintenanceLogForm extends Form
     {
         return function (string $attribute, mixed $value, Closure $fail): void {
             $finished = strtotime((string) $value);
-            $started = strtotime($this->started_at);
+            $started = strtotime((string) $this->started_at);
 
             if ($finished !== false && $started !== false && $finished < $started) {
                 $fail(__("Date & time finished can't be before the start."));
@@ -484,8 +513,8 @@ class MaintenanceLogForm extends Form
     private function persist(MaintenanceLogs $log): void
     {
         $log->update([
-            'performed_at' => $this->performed_at === '' ? null : CarbonImmutable::parse($this->performed_at),
-            'started_at' => $this->started_at === '' ? $log->started_at : CarbonImmutable::parse($this->started_at),
+            'performed_at' => blank($this->performed_at) ? null : CarbonImmutable::parse($this->performed_at),
+            'started_at' => blank($this->started_at) ? $log->started_at : CarbonImmutable::parse($this->started_at),
             'condition_after' => DeviceCondition::tryFrom($this->condition_after),
             'remarks' => $this->nullable($this->remarks),
             'conducted_by_position' => $this->nullable($this->conducted_by_position),

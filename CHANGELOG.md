@@ -37,6 +37,9 @@
 
 ### Changed
 
+- The maintenance page now has two columns: the schedule, equipment details and recent history on the left, and the checklist on the right. The checklist scrolls in its own panel and is split into pages of at most 10 items, with a list of pages that shows how many items are answered. On phones it is one column, with the equipment details folded away.
+- Remarks on a checklist item stay hidden behind "Add remark" until you need them.
+- If something is missing when you complete a maintenance, the page opens at the first item to fix, with a clearer message.
 - Due dates now stay on their original schedule, whether equipment is serviced early or late. For example, equipment serviced every year and due in June 2027 is next due in June 2028, even if it was serviced in January 2027.
 - Equipment can have only one unfinished maintenance at a time, and everyone can see who has it.
 - Equipment that still needs repair can't be marked as completed. Save the maintenance as pending until the repair is done.
@@ -58,6 +61,8 @@
 
 ### Fixed
 
+- Adding more than one action to a maintenance no longer crashes the page.
+- Dates on a form no longer go blank when the page has been open for a minute or more.
 - When you record equipment that isn't in the inventory system, pressing Escape, using the close button or clicking outside the form now asks before discarding what you entered. Only Cancel did before.
 - Equipment type dropdowns now show "Choose an equipment type" until you pick one, instead of looking as if the first type was already chosen.
 - If the inventory system answers with an error page during a sync, the sync now stops and changes nothing.

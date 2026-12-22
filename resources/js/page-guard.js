@@ -38,7 +38,7 @@ export function registerPageGuard(Alpine) {
 
                 this.$dispatch('confirm-action', {
                     title: 'Leave without saving?',
-                    message: 'What you entered has not been saved. Save the draft first to keep it.',
+                    message: 'What you entered has not been saved. Choose Save progress first to keep it.',
                     confirmLabel: 'Leave without saving',
                     cancelLabel: 'Keep editing',
                     destructive: true,

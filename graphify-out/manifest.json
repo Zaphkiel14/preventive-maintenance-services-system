@@ -228,9 +228,9 @@
     "semantic_hash": ""
   },
   "resources/js/app.js": {
-    "mtime": 1797566439.5075657,
-    "seen": 1797566471.0554957,
-    "ast_hash": "006f200313c3e24c469a0b4d8aa79f62",
+    "mtime": 1797928531.8611152,
+    "seen": 1797928550.228481,
+    "ast_hash": "4947b8632f17082c2499021fd27a800f",
     "semantic_hash": ""
   },
   "resources/js/confirm-dialog.js": {
@@ -240,9 +240,9 @@
     "semantic_hash": ""
   },
   "resources/js/datetime-picker.js": {
-    "mtime": 1797490763.270636,
-    "seen": 1797490900.1920547,
-    "ast_hash": "5b0f582ac0eff6ceba34d8dc1d1d4eac",
+    "mtime": 1797929310.996637,
+    "seen": 1797929319.9401376,
+    "ast_hash": "8f37854720c22c1bdda5b3f1a58e10bd",
     "semantic_hash": ""
   },
   "resources/js/stack-table.js": {
@@ -294,9 +294,9 @@
     "semantic_hash": ""
   },
   "resources/views/components/datetime-picker.blade.php": {
-    "mtime": 1797491151.2358065,
-    "seen": 1797491243.2286174,
-    "ast_hash": "94acb4838b73271a1d17f0ba285c22e4",
+    "mtime": 1797929311.000814,
+    "seen": 1797929319.940172,
+    "ast_hash": "1f3649ed452aec5c26bff30121043865",
     "semantic_hash": ""
   },
   "resources/views/components/desktop-user-menu.blade.php": {
@@ -546,9 +546,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1797927557.0404356,
-    "seen": 1797927632.6474051,
-    "ast_hash": "130000473dcf7f69f9ebe5a0a5ad4760",
+    "mtime": 1797929726.7452557,
+    "seen": 1797929879.4331234,
+    "ast_hash": "9bbed35a1c9c0e0fe865a7bf150b0fd5",
     "semantic_hash": ""
   },
   "ONBOARDING.md": {
@@ -798,9 +798,9 @@
     "semantic_hash": ""
   },
   "tests/Feature/ComponentsTest.php": {
-    "mtime": 1797491151.9028542,
-    "seen": 1797491243.2286694,
-    "ast_hash": "f881eed96a26138acce63b9a174abab6",
+    "mtime": 1797929346.7268763,
+    "seen": 1797929484.9585357,
+    "ast_hash": "8145b0974d11539fa42332c94eb9e5da",
     "semantic_hash": ""
   },
   "tests/Feature/Exports/TableExportTest.php": {
@@ -930,9 +930,9 @@
     "semantic_hash": ""
   },
   "app/Models/MaintenanceLogs.php": {
-    "mtime": 1797927577.1042483,
-    "seen": 1797927632.6471436,
-    "ast_hash": "1343b6c7b64d6a8a9c81fd7563246e8f",
+    "mtime": 1797928842.1605747,
+    "seen": 1797928881.3381321,
+    "ast_hash": "189fd3977a86c7735e8c4d89d24e38d1",
     "semantic_hash": ""
   },
   "app/Models/RegistrationRequests.php": {
@@ -1236,9 +1236,9 @@
     "semantic_hash": ""
   },
   "app/Livewire/Devices/Show.php": {
-    "mtime": 1797927577.1411262,
-    "seen": 1797927632.647104,
-    "ast_hash": "0a01e86b77c7dcb7a53f249608e3ccc2",
+    "mtime": 1797928466.9146514,
+    "seen": 1797928550.228227,
+    "ast_hash": "ee802d50d33c118c5b5d74148ce2ecb3",
     "semantic_hash": ""
   },
   "app/Livewire/Devices/RecordUnregistered.php": {
@@ -1248,9 +1248,9 @@
     "semantic_hash": ""
   },
   "app/Livewire/Forms/UnregisteredDeviceForm.php": {
-    "mtime": 1797926580.9618506,
-    "seen": 1797926760.9658828,
-    "ast_hash": "93211ed5bd4a08c1a4025a1ecea9632f",
+    "mtime": 1797928466.9699285,
+    "seen": 1797928550.2282531,
+    "ast_hash": "ffc15d7fac0342f4c3b1b107977774a0",
     "semantic_hash": ""
   },
   "resources/views/livewire/devices/index.blade.php": {
@@ -1290,9 +1290,9 @@
     "semantic_hash": ""
   },
   "app/Livewire/Forms/MaintenanceLogForm.php": {
-    "mtime": 1797927730.7901464,
-    "seen": 1797927789.3692472,
-    "ast_hash": "0865d123cba89b3e43e0b4841acbaf50",
+    "mtime": 1797929240.1285572,
+    "seen": 1797929319.9400098,
+    "ast_hash": "0b7dd596523277c102299ca90333b998",
     "semantic_hash": ""
   },
   "app/Livewire/MaintenanceLogs/Create.php": {
@@ -1302,15 +1302,15 @@
     "semantic_hash": ""
   },
   "app/Livewire/MaintenanceLogs/Edit.php": {
-    "mtime": 1797927577.1411262,
-    "seen": 1797927632.6471233,
-    "ast_hash": "aa24821fd7f5b82397e70fb174860a81",
+    "mtime": 1797928466.9262743,
+    "seen": 1797928550.2282617,
+    "ast_hash": "e5e419c3bf47f1f37732d7d6aef982c2",
     "semantic_hash": ""
   },
   "app/Livewire/MaintenanceLogs/Show.php": {
-    "mtime": 1797927577.1411262,
-    "seen": 1797927632.6471245,
-    "ast_hash": "f60f8346a044914d5297f800b086f6f6",
+    "mtime": 1797928466.9401822,
+    "seen": 1797928550.2282634,
+    "ast_hash": "1b0b90a638740592467ef9e5874b51d0",
     "semantic_hash": ""
   },
   "resources/views/livewire/maintenance-logs/create.blade.php": {
@@ -1320,15 +1320,15 @@
     "semantic_hash": ""
   },
   "resources/views/livewire/maintenance-logs/edit.blade.php": {
-    "mtime": 1797927693.824593,
-    "seen": 1797927789.369748,
-    "ast_hash": "f0885e609178a0936916e52dc51f1369",
+    "mtime": 1797928870.4952157,
+    "seen": 1797928881.338326,
+    "ast_hash": "6f28f8dcde443863313bdd45b25a2038",
     "semantic_hash": ""
   },
   "resources/views/livewire/maintenance-logs/show.blade.php": {
-    "mtime": 1797927693.8135674,
-    "seen": 1797927789.3697498,
-    "ast_hash": "0d4b60fc2284b3c4e5fa76f5c817e2a2",
+    "mtime": 1797928870.5045242,
+    "seen": 1797928881.3383393,
+    "ast_hash": "c9fb251b0e70bd6029f98a83065828fb",
     "semantic_hash": ""
   },
   "tests/Feature/Livewire/MaintenanceLogs/MaintenanceLogsTest.php": {
@@ -1362,9 +1362,9 @@
     "semantic_hash": ""
   },
   "resources/js/page-guard.js": {
-    "mtime": 1797566439.4546945,
-    "seen": 1797566471.0555,
-    "ast_hash": "71fbed7cf0a7e091084816e50d49b259",
+    "mtime": 1797928870.5159488,
+    "seen": 1797928881.3382394,
+    "ast_hash": "07a990849b9501fd764ca3dc7a2b1f81",
     "semantic_hash": ""
   },
   "database/migrations/2026_12_18_040356_add_is_admin_to_users_table.php": {
@@ -1917,6 +1917,90 @@
     "mtime": 1797927667.436309,
     "seen": 1797927789.3697999,
     "ast_hash": "55eccca81093953c69d813e63375ecee",
+    "semantic_hash": ""
+  },
+  "app/Livewire/Concerns/ShowsDeviceHistory.php": {
+    "mtime": 1797928466.4491806,
+    "seen": 1797928550.2282102,
+    "ast_hash": "8e38972273a1101d3db8fa3cf57a6263",
+    "semantic_hash": ""
+  },
+  "resources/js/checklist-pager.js": {
+    "mtime": 1797928748.4860716,
+    "seen": 1797928881.3382359,
+    "ast_hash": "86b7bffa3785ccceaf8d99eab1c7b23e",
+    "semantic_hash": ""
+  },
+  "resources/views/livewire/maintenance-logs/partials/checklist-panel.blade.php": {
+    "mtime": 1797928786.5378623,
+    "seen": 1797928881.3383274,
+    "ast_hash": "c03a39929fe05c84472246e9f5b09f91",
+    "semantic_hash": ""
+  },
+  "resources/views/livewire/maintenance-logs/partials/device-disclosure.blade.php": {
+    "mtime": 1797928532.2305605,
+    "seen": 1797928550.2286508,
+    "ast_hash": "7e2d20900dca2d59544edffac10aea96",
+    "semantic_hash": ""
+  },
+  "resources/views/livewire/maintenance-logs/partials/edit-actions.blade.php": {
+    "mtime": 1797928555.9234922,
+    "seen": 1797928598.4635804,
+    "ast_hash": "fdfa8e21ba79508689e55b0962c1358f",
+    "semantic_hash": ""
+  },
+  "resources/views/livewire/maintenance-logs/partials/edit-fields.blade.php": {
+    "mtime": 1797928532.301822,
+    "seen": 1797928550.2286534,
+    "ast_hash": "208b2c6f3289a6724bda3928b11adc15",
+    "semantic_hash": ""
+  },
+  "resources/views/livewire/maintenance-logs/partials/edit-item.blade.php": {
+    "mtime": 1797928870.5077946,
+    "seen": 1797928881.3383334,
+    "ast_hash": "9bb53522456d9d69a4c6cc1088d49037",
+    "semantic_hash": ""
+  },
+  "resources/views/livewire/maintenance-logs/partials/history.blade.php": {
+    "mtime": 1797928591.1663246,
+    "seen": 1797928598.4635856,
+    "ast_hash": "f49f759a9e226209c6526ee2c390c53c",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Livewire/MaintenanceLogs/MaintenanceLogPageTest.php": {
+    "mtime": 1797929346.8243194,
+    "seen": 1797929484.9585714,
+    "ast_hash": "c678d77a49db399e905969f486509bc2",
+    "semantic_hash": ""
+  },
+  "resources/views/livewire/maintenance-logs/partials/edit-finish.blade.php": {
+    "mtime": 1797928870.499646,
+    "seen": 1797928881.3383324,
+    "ast_hash": "99eba9214fe9a44b310f4280ff78e245",
+    "semantic_hash": ""
+  },
+  "resources/views/livewire/maintenance-logs/partials/show-fields.blade.php": {
+    "mtime": 1797928586.247402,
+    "seen": 1797928598.4635868,
+    "ast_hash": "731bf6133ce967cccfa089c3cac3075f",
+    "semantic_hash": ""
+  },
+  "resources/views/livewire/maintenance-logs/partials/show-finish.blade.php": {
+    "mtime": 1797928586.2458436,
+    "seen": 1797928598.4635875,
+    "ast_hash": "e002eff1d450161d8f85b1e4825db094",
+    "semantic_hash": ""
+  },
+  "resources/views/livewire/maintenance-logs/partials/show-item.blade.php": {
+    "mtime": 1797928586.2443035,
+    "seen": 1797928598.4635887,
+    "ast_hash": "8f1f5cb4f7048e68411b6a623ddcf0b6",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Livewire/Devices/RecordUnregisteredDateTest.php": {
+    "mtime": 1797928560.585186,
+    "seen": 1797928598.463624,
+    "ast_hash": "90f654ca6f5fe8e711820e927f6b1965",
     "semantic_hash": ""
   },
   "package-lock.json": {

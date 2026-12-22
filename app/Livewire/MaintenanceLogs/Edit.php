@@ -5,6 +5,7 @@ namespace App\Livewire\MaintenanceLogs;
 use App\Enums\DeviceCondition;
 use App\Enums\MaintenanceActionType;
 use App\Enums\PendingReasonPreset;
+use App\Livewire\Concerns\ShowsDeviceHistory;
 use App\Livewire\Forms\MaintenanceLogForm;
 use App\Models\ChecklistTemplateSections;
 use App\Models\MaintenanceLogItems;
@@ -24,6 +25,8 @@ use Livewire\Component;
 #[Title('Maintenance log')]
 class Edit extends Component
 {
+    use ShowsDeviceHistory;
+
     #[Locked]
     public int $logId;
 
