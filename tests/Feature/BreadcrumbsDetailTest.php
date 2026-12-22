@@ -22,7 +22,7 @@ it('lists the maintenance setup pages in the dropdown only for administrators', 
     $pages = fn () => collect(Breadcrumbs::for('equipment-types.index'))->firstWhere('label', 'Maintenance setup')['pages'];
 
     $this->actingAs(User::factory()->admin()->create());
-    expect($pages())->toHaveCount(3);
+    expect($pages())->toHaveCount(4);
 
     $this->actingAs(User::factory()->create());
     expect($pages())->toBeEmpty();

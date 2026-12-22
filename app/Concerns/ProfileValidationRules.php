@@ -19,6 +19,7 @@ trait ProfileValidationRules
         return [
             'name' => $this->nameRules(),
             'email' => $this->emailRules($userId),
+            'position' => ['nullable', 'string', 'max:255'],
         ];
     }
 

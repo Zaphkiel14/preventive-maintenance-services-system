@@ -18,6 +18,9 @@ class Profile extends Component
 
     public string $email = '';
 
+    /** The job title printed under the technician's name on maintenance documents. */
+    public string $position = '';
+
     /**
      * Mount the component.
      */
@@ -25,6 +28,7 @@ class Profile extends Component
     {
         $this->name = Auth::user()->name;
         $this->email = Auth::user()->email;
+        $this->position = Auth::user()->position ?? '';
     }
 
     /**
@@ -40,7 +44,7 @@ class Profile extends Component
 
         $validated = $this->validate($this->profileRules($user->id));
 
-        $user->fill($validated);
+        $user->fill([...$validated, 'position' => filled($validated['position']) ? trim($validated['position']) : null]);
 
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;

@@ -25,6 +25,18 @@
                 @endforeach
             </flux:select>
 
+            <flux:select wire:model="form.document_template_id" :label="__('Document template')" :description="__('Sets the heading, logo and layout this checklist prints with.')">
+                <flux:select.option value="">{{ __('No printed document') }}</flux:select.option>
+                @foreach ($documentTemplates as $documentTemplate)
+                    <flux:select.option :value="$documentTemplate->id">{{ $documentTemplate->name }}</flux:select.option>
+                @endforeach
+            </flux:select>
+
+            <div class="space-y-6" x-show="$wire.form.document_template_id" x-cloak>
+                <flux:input wire:model="form.document_title" :label="__('Printed title')" :description="__('The checklist name is used when this is empty.')" />
+                <flux:textarea wire:model="form.document_revision" :label="__('Revision box')" :description="__('Up to 6 lines, printed at the top right.')" rows="4" />
+            </div>
+
             <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <flux:modal.close>
                     <flux:button type="button">{{ __('Cancel') }}</flux:button>

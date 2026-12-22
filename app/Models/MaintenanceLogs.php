@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * One maintenance visit to a device, with its checklist answers and the actions taken.
@@ -25,14 +26,20 @@ use Illuminate\Support\Carbon;
  * @property DeviceCondition|null $condition_after
  * @property string|null $remarks
  * @property Carbon|null $next_due_on
+ * @property Carbon|null $started_at
+ * @property string|null $conducted_by_name
+ * @property string|null $conducted_by_position
+ * @property string|null $verified_by_name
+ * @property string|null $verified_by_position
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Devices $device
  * @property-read User $performer
+ * @property-read ChecklistTemplates|null $checklistTemplate
  */
 #[Fillable([
     'device_id', 'checklist_template_id', 'performed_by', 'performed_at', 'status', 'condition_after', 'remarks',
-    'next_due_on',
+    'next_due_on', 'started_at', 'conducted_by_name', 'conducted_by_position', 'verified_by_name', 'verified_by_position',
 ])]
 class MaintenanceLogs extends Model
 {
@@ -49,6 +56,7 @@ class MaintenanceLogs extends Model
             'status' => MaintenanceLogStatus::class,
             'condition_after' => DeviceCondition::class,
             'next_due_on' => 'date',
+            'started_at' => 'datetime',
         ];
     }
 
@@ -74,6 +82,38 @@ class MaintenanceLogs extends Model
     public function items(): HasMany
     {
         return $this->hasMany(MaintenanceLogItems::class, 'maintenance_log_id')->orderBy('id');
+    }
+
+    /** @return HasMany<MaintenanceLogFields, $this> */
+    public function fields(): HasMany
+    {
+        return $this->hasMany(MaintenanceLogFields::class, 'maintenance_log_id')->orderBy('id');
+    }
+
+    /**
+     * The answers grouped as the checklist prints them: items without a section first, then each section in order.
+     *
+     * @return Collection<int, array{section: ChecklistTemplateSections|null, items: Collection<int, MaintenanceLogItems>}>
+     */
+    public function itemGroups(): Collection
+    {
+        $this->loadMissing('items.checklistTemplateItem.section');
+
+        return $this->items
+            ->toBase()
+            ->groupBy(fn (MaintenanceLogItems $item): int => (int) $item->checklistTemplateItem?->section_id)
+            ->map(fn (Collection $items): array => [
+                'section' => $items->first()?->checklistTemplateItem?->section,
+                'items' => $items->values(),
+            ])
+            ->sortBy(fn (array $group): array => [$group['section']->sort_order ?? -1, $group['section']->id ?? 0])
+            ->values();
+    }
+
+    /** True when the log's checklist prints a document and the log is completed. */
+    public function hasDocument(): bool
+    {
+        return $this->status === MaintenanceLogStatus::Completed && $this->checklistTemplate?->document_template_id !== null;
     }
 
     /** @return HasMany<MaintenanceActions, $this> */

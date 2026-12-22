@@ -4,6 +4,12 @@
 
 ### Added
 
+- The Computer Maintenance Checklist for desktops and laptops, following the paper form: exterior, interior, software, utility and hardware sections with 66 items. Answers are Functional, Non-functional, Needs replacement or N/A, and Done, Not done or N/A for tasks. Every item has its own Remarks field.
+- Open PDF on a completed log prints the form in the layout of the paper checklist, on one A4 page. Long remarks continue on more pages so nothing is cut off.
+- Checklists can have sections, sub-items, header fields, a printed title and a revision box. Administrators can add, rename, reorder or remove all of them, and preview the printed document.
+- A Document settings page, for administrators, where you manage document templates. Each has its own entity name, address, service line, logo and layout, and you can add, edit, duplicate or delete them. It starts with Legacy (the paper form's hospital name) and New (the current full name). Each checklist chooses the template it prints with. Editing a template also changes past logs that use it, and a template in use can't be deleted.
+- Maintenance logs record the start and finish time, your position, and who verified the work. Computer name and specification are filled in from the device's last log. Set your position on your Profile page.
+
 - Date and date-time pickers, a confirmation dialog, an unsaved-changes warning and tables that stack into cards on phones, ready for the maintenance screens.
 - Searchable and multi-select pickers, charts, loading placeholders, breadcrumbs, a light/dark switch and PDF / Excel table exports, ready to use on new screens.
 
@@ -23,6 +29,7 @@
 
 ### Changed
 
+- The finish time of a maintenance log starts empty. Leave it blank to use the time you complete the log.
 - "Sync now" on the IMS item mapping page is replaced by "Refresh from IMS".
 - If an automatic update from the inventory system fails, it is tried again after about five minutes instead of an hour.
 - When you record equipment that isn't in the inventory system, you now pick its location from the official list of offices and units, the same list the inventory system uses. It is still optional, and a room or other detail can be typed separately.

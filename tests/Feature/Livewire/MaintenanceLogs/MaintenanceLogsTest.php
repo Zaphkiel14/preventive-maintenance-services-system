@@ -98,6 +98,7 @@ it('completes the log and sets the next due date from the checklist frequency', 
         ->set("form.answers.{$ids['Fans clean']}.response", ChecklistAnswer::Fail->value)
         ->set("form.answers.{$ids['CPU temperature']}.response", '62')
         ->set('form.condition_after', DeviceCondition::NeedsRepair->value)
+        ->set('form.started_at', '2026-12-10T09:00')
         ->set('form.performed_at', '2026-12-10T09:30')
         ->call('addAction')
         ->set('form.actions.0.action_type', MaintenanceActionType::Cleaned->value)
@@ -165,6 +166,7 @@ it('does not move the due date back when an older visit is entered late', functi
     Livewire::test(Edit::class, ['log' => $log])
         ->set("form.answers.{$ids['Fans clean']}.response", ChecklistAnswer::Pass->value)
         ->set('form.condition_after', DeviceCondition::Serviceable->value)
+        ->set('form.started_at', '2026-11-01T07:30')
         ->set('form.performed_at', '2026-11-01T08:00')
         ->call('complete');
 

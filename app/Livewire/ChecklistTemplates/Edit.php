@@ -5,6 +5,7 @@ namespace App\Livewire\ChecklistTemplates;
 use App\Enums\MaintenanceFrequency;
 use App\Livewire\Forms\ChecklistTemplateForm;
 use App\Models\ChecklistTemplates;
+use App\Models\DocumentTemplates;
 use App\Models\EquipmentTypes;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
@@ -59,6 +60,7 @@ class Edit extends Component
         return view('livewire.checklist-templates.edit', [
             'types' => EquipmentTypes::query()->orderBy('name')->get(),
             'frequencies' => MaintenanceFrequency::cases(),
+            'documentTemplates' => DocumentTemplates::query()->orderBy('name')->get(),
         ]);
     }
 }

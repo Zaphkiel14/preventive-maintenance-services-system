@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Controllers\ChecklistTemplateDocumentController;
+use App\Http\Controllers\MaintenanceLogDocumentController;
 use App\Livewire\ChecklistTemplates;
 use App\Livewire\Devices;
+use App\Livewire\DocumentSettings;
 use App\Livewire\EquipmentTypes;
 use App\Livewire\ImsItemMappings;
 use App\Livewire\MaintenanceLogs;
@@ -21,6 +24,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::livewire('devices/{device}/maintenance/new', MaintenanceLogs\Create::class)->name('create');
         Route::livewire('maintenance-logs/{log}/edit', MaintenanceLogs\Edit::class)->name('edit');
         Route::livewire('maintenance-logs/{log}', MaintenanceLogs\Show::class)->name('show');
+        Route::get('maintenance-logs/{log}/document', MaintenanceLogDocumentController::class)->middleware('throttle:30,1')->name('document');
     });
 
     Route::middleware('can:manage-maintenance-setup')->name('equipment-types.')->group(function () {
@@ -34,6 +38,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('can:manage-maintenance-setup')->name('checklist-templates.')->group(function () {
         Route::livewire('checklist-templates', ChecklistTemplates\Index::class)->name('index');
         Route::livewire('checklist-templates/{template}', ChecklistTemplates\Show::class)->name('show');
+        Route::get('checklist-templates/{template}/document', ChecklistTemplateDocumentController::class)->middleware('throttle:30,1')->name('document');
+    });
+
+    Route::middleware('can:manage-maintenance-setup')->name('document-settings.')->group(function () {
+        Route::livewire('document-settings', DocumentSettings\Index::class)->name('index');
     });
 });
 

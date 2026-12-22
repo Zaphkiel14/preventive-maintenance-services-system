@@ -109,3 +109,15 @@ test('correct password must be provided to delete account', function () {
 
     expect($user->fresh())->not->toBeNull();
 });
+
+test('the position printed on documents can be saved and cleared', function () {
+    $this->actingAs($user = User::factory()->create());
+
+    Livewire::test(Profile::class)->set('position', ' IT Officer I ')->call('updateProfileInformation')->assertHasNoErrors();
+    expect($user->refresh()->position)->toBe('IT Officer I');
+
+    Livewire::test(Profile::class)->set('position', '')->call('updateProfileInformation')->assertHasNoErrors();
+    expect($user->refresh()->position)->toBeNull();
+
+    Livewire::test(Profile::class)->set('position', str_repeat('a', 256))->call('updateProfileInformation')->assertHasErrors(['position']);
+});

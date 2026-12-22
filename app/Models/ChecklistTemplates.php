@@ -21,11 +21,15 @@ use Illuminate\Support\Facades\DB;
  * @property int $version
  * @property bool $is_active
  * @property MaintenanceFrequency $frequency
+ * @property int|null $document_template_id
+ * @property string|null $document_title
+ * @property string|null $document_revision
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read EquipmentTypes $equipmentType
+ * @property-read DocumentTemplates|null $documentTemplate
  */
-#[Fillable(['equipment_type_id', 'name', 'version', 'is_active', 'frequency'])]
+#[Fillable(['equipment_type_id', 'name', 'version', 'is_active', 'frequency', 'document_template_id', 'document_title', 'document_revision'])]
 class ChecklistTemplates extends Model
 {
     /** @use HasFactory<ChecklistTemplatesFactory> */
@@ -40,6 +44,7 @@ class ChecklistTemplates extends Model
             'version' => 'integer',
             'is_active' => 'boolean',
             'frequency' => MaintenanceFrequency::class,
+            'document_template_id' => 'integer',
         ];
     }
 
@@ -49,10 +54,32 @@ class ChecklistTemplates extends Model
         return $this->belongsTo(EquipmentTypes::class, 'equipment_type_id');
     }
 
+    /**
+     * How this version prints, or null when it has no document.
+     *
+     * @return BelongsTo<DocumentTemplates, $this>
+     */
+    public function documentTemplate(): BelongsTo
+    {
+        return $this->belongsTo(DocumentTemplates::class, 'document_template_id');
+    }
+
     /** @return HasMany<ChecklistTemplateItems, $this> */
     public function items(): HasMany
     {
-        return $this->hasMany(ChecklistTemplateItems::class, 'checklist_template_id')->orderBy('sort_order');
+        return $this->hasMany(ChecklistTemplateItems::class, 'checklist_template_id')->orderBy('sort_order')->orderBy('id');
+    }
+
+    /** @return HasMany<ChecklistTemplateSections, $this> */
+    public function sections(): HasMany
+    {
+        return $this->hasMany(ChecklistTemplateSections::class, 'checklist_template_id')->orderBy('sort_order')->orderBy('id');
+    }
+
+    /** @return HasMany<ChecklistTemplateFields, $this> */
+    public function fields(): HasMany
+    {
+        return $this->hasMany(ChecklistTemplateFields::class, 'checklist_template_id')->orderBy('sort_order')->orderBy('id');
     }
 
     /** @return HasMany<MaintenanceLogs, $this> */
@@ -81,10 +108,12 @@ class ChecklistTemplates extends Model
     }
 
     /**
-     * Copy this template and its items into the next version. When this template is the active one, the copy takes over
-     * (activated, this one deactivated); an edit to an inactive version leaves an inactive draft and the live checklist alone.
+     * Copy this template with its document details, header fields, sections and items into the next version. When this
+     * template is the active one, the copy takes over (activated, this one deactivated); an edit to an inactive version
+     * leaves an inactive draft and the live checklist alone.
      *
-     * @return array{0: ChecklistTemplates, 1: array<int, int>} The new template, and a map of old item id to new item id.
+     * @return array{0: ChecklistTemplates, 1: array<int, int>, 2: array<int, int>, 3: array<int, int>} The new
+     *                                                                                                  template, then maps of old id to new id for items, sections and header fields.
      */
     public function createNewVersion(): array
     {
@@ -97,17 +126,31 @@ class ChecklistTemplates extends Model
                 'version' => $nextVersion,
                 'is_active' => false,
                 'frequency' => $this->frequency,
+                'document_template_id' => $this->document_template_id,
+                'document_title' => $this->document_title,
+                'document_revision' => $this->document_revision,
             ]);
+
+            $sectionMap = [];
+
+            foreach ($this->sections()->get() as $section) {
+                $sectionMap[$section->id] = $copy->sections()->create($section->only([
+                    'sort_order', 'print_column', 'title', 'subtitle', 'item_heading', 'status_heading', 'remarks_heading',
+                ]))->id;
+            }
+
+            $fieldMap = [];
+
+            foreach ($this->fields()->get() as $field) {
+                $fieldMap[$field->id] = $copy->fields()->create($field->only(['sort_order', 'print_column', 'label', 'source']))->id;
+            }
 
             $itemMap = [];
 
-            foreach ($this->items as $item) {
+            foreach ($this->items()->get() as $item) {
                 $itemMap[$item->id] = $copy->items()->create([
-                    'sort_order' => $item->sort_order,
-                    'label' => $item->label,
-                    'response_type' => $item->response_type,
-                    'is_required' => $item->is_required,
-                    'guidance' => $item->guidance,
+                    ...$item->only(['sort_order', 'label', 'response_type', 'is_required', 'guidance', 'is_sub_item']),
+                    'section_id' => $item->section_id === null ? null : $sectionMap[$item->section_id],
                 ])->id;
             }
 
@@ -115,7 +158,7 @@ class ChecklistTemplates extends Model
                 $copy->activate();
             }
 
-            return [$copy, $itemMap];
+            return [$copy, $itemMap, $sectionMap, $fieldMap];
         });
     }
 }

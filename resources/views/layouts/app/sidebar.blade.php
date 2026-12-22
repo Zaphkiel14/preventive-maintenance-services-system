@@ -47,6 +47,10 @@
                 <flux:sidebar.item :href="route('checklist-templates.index')" wire:navigate.hover>
                     {{ __('Checklists') }}
                 </flux:sidebar.item>
+
+                <flux:sidebar.item :href="route('document-settings.index')" wire:navigate.hover>
+                    {{ __('Document settings') }}
+                </flux:sidebar.item>
             </flux:sidebar.group>
             @endcan
         </flux:sidebar.nav>

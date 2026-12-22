@@ -97,6 +97,21 @@ class Devices extends Model
         ];
     }
 
+    /** Brand and model as one line, without repeating a brand the model already starts with; null when both are empty. */
+    public function brandAndModel(): ?string
+    {
+        $brand = trim((string) $this->brand);
+        $model = trim((string) $this->model);
+
+        if ($brand !== '' && preg_match('/^'.preg_quote($brand, '/').'(?![\p{L}\p{N}])/iu', $model) === 1) {
+            $brand = '';
+        }
+
+        $line = trim("{$brand} {$model}");
+
+        return $line === '' ? null : $line;
+    }
+
     /**
      * The per-device type override; resolvedEquipmentType() gives the type actually in force.
      *

@@ -15,7 +15,7 @@ use Livewire\Component;
 /**
  * Add/edit modal for one checklist item (name: checklist-item-edit), placed on the template page with the
  * template id: `<livewire:checklist-templates.item-edit :template-id="$template->id" />`. Open it with the Livewire
- * event `edit-checklist-item`: an item id to edit, nothing to add. Saving on a template that has maintenance logs
+ * event `edit-checklist-item`: an item id to edit, nothing (or a sectionId) to add. Saving on a template that has maintenance logs
  * creates a new version and redirects to it.
  */
 class ItemEdit extends Component
@@ -34,13 +34,13 @@ class ItemEdit extends Component
     }
 
     #[On('edit-checklist-item')]
-    public function open(?int $id = null): void
+    public function open(?int $id = null, ?int $sectionId = null): void
     {
         Gate::authorize('manage-maintenance-setup');
         $template = ChecklistTemplates::query()->findOrFail($this->templateId);
 
         if ($id === null) {
-            $this->form->initialize();
+            $this->form->initialize($sectionId === null ? null : $template->sections()->whereKey($sectionId)->firstOrFail()->id);
         } else {
             $this->form->load($template->items()->whereKey($id)->firstOrFail());
         }
@@ -71,6 +71,9 @@ class ItemEdit extends Component
 
     public function render(): View
     {
-        return view('livewire.checklist-templates.item-edit', ['responseTypes' => ChecklistResponseType::cases()]);
+        return view('livewire.checklist-templates.item-edit', [
+            'responseTypes' => ChecklistResponseType::cases(),
+            'sections' => ChecklistTemplates::query()->findOrFail($this->templateId)->sections,
+        ]);
     }
 }

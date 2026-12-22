@@ -41,3 +41,6 @@ yarn-error.log
 /opencode.jsonc
 
 /graphify-out/cache
+
+# Scanned paper forms: they show staff names, signatures and email addresses
+/references

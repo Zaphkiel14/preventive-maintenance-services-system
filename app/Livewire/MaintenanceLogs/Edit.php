@@ -6,9 +6,12 @@ use App\Enums\DeviceCondition;
 use App\Enums\MaintenanceActionType;
 use App\Enums\MaintenanceLogStatus;
 use App\Livewire\Forms\MaintenanceLogForm;
+use App\Models\ChecklistTemplateSections;
+use App\Models\MaintenanceLogItems;
 use App\Models\MaintenanceLogs;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -37,21 +40,30 @@ class Edit extends Component
         }
 
         $this->logId = $log->id;
-        $this->form->load($log->load(['items', 'actions']));
+        $this->form->load($log->load(['items', 'fields', 'actions']));
     }
 
     /**
-     * The draft, with device, checklist and items in checklist order. Per item use label,
-esponse_type,
-     * checklistTemplateItem?->is_required and ?->guidance; the answer is bound to
-orm.answers.{id}.response and its
-     * note to
-orm.answers.{id}.remarks. For pass/fail and yes/no items, offer ChecklistAnswer::forType($item->response_type).
+     * The draft, with device, checklist, header fields and items in checklist order. Per item use label,
+     * response_type, checklistTemplateItem?->is_required, ?->is_sub_item and ?->guidance; the answer is bound to
+     * form.answers.{id}.response and its remarks to form.answers.{id}.remarks. For items whose response_type
+     * hasChoices(), offer ChecklistAnswer::forType($item->response_type).
      */
     #[Computed]
     public function log(): MaintenanceLogs
     {
-        return MaintenanceLogs::query()->with(['device', 'checklistTemplate', 'items.checklistTemplateItem'])->findOrFail($this->logId);
+        return MaintenanceLogs::query()->with(['device', 'checklistTemplate', 'fields', 'items.checklistTemplateItem.section'])->findOrFail($this->logId);
+    }
+
+    /**
+     * The items grouped by section, see MaintenanceLogs::itemGroups().
+     *
+     * @return Collection<int, array{section: ChecklistTemplateSections|null, items: Collection<int, MaintenanceLogItems>}>
+     */
+    #[Computed]
+    public function groups(): Collection
+    {
+        return $this->log()->itemGroups();
     }
 
     /** Save the draft as it stands; nothing is required yet. */

@@ -11,6 +11,15 @@
 
             <flux:input wire:model="form.label" :label="__('What to check')" required autofocus />
 
+            <flux:select wire:model="form.section_id" :label="__('Section')">
+                <flux:select.option value="">{{ __('No section') }}</flux:select.option>
+                @foreach ($sections as $section)
+                    <flux:select.option :value="$section->id">{{ $section->title }}</flux:select.option>
+                @endforeach
+            </flux:select>
+
+            <flux:checkbox wire:model="form.is_sub_item" :label="__('Sub-item')" :description="__('Printed indented under the item above it, marked with >>.')" />
+
             <flux:select wire:model="form.response_type" :label="__('Answer type')">
                 @foreach ($responseTypes as $responseType)
                     <flux:select.option :value="$responseType->value">{{ $responseType->label() }}</flux:select.option>

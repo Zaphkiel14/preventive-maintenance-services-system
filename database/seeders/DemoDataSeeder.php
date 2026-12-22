@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\ChecklistFieldSource;
 use App\Enums\ChecklistResponseType;
 use App\Enums\DeviceCondition;
 use App\Models\ChecklistTemplates;
@@ -95,6 +96,8 @@ class DemoDataSeeder extends Seeder
             }
         }
 
+        $this->call(ComputerMaintenanceChecklistSeeder::class);
+
         $mappings = [
             101 => ['ICT-101', 'Desktop Computer Set', 'desktop'],
             102 => ['ICT-102', 'Laptop Computer 14"', 'laptop'],
@@ -139,9 +142,27 @@ class DemoDataSeeder extends Seeder
                 'checklist_template_id' => $template->id,
                 'performed_by' => $user->id,
                 'performed_at' => $performedAt,
+                'started_at' => $performedAt->copy()->subMinutes(45),
+                'conducted_by_name' => $user->name,
+                'conducted_by_position' => $user->position,
                 'condition_after' => DeviceCondition::Serviceable,
                 'next_due_on' => $device->next_maintenance_due_on,
             ]);
+
+            foreach ($template->fields as $field) {
+                $log->fields()->create([
+                    'checklist_template_field_id' => $field->id,
+                    'print_column' => $field->print_column,
+                    'label' => $field->label,
+                    'source' => $field->source,
+                    'value' => match ($field->source) {
+                        ChecklistFieldSource::DeviceModel => $device->brandAndModel(),
+                        ChecklistFieldSource::DeviceSerial => $device->serial_number,
+                        ChecklistFieldSource::Text => 'Sample',
+                        ChecklistFieldSource::StartedAt, ChecklistFieldSource::FinishedAt => null,
+                    },
+                ]);
+            }
 
             foreach ($template->items as $item) {
                 MaintenanceLogItems::query()->create([
@@ -152,10 +173,12 @@ class DemoDataSeeder extends Seeder
                     'response' => match ($item->response_type) {
                         ChecklistResponseType::PassFail => 'pass',
                         ChecklistResponseType::YesNo => 'yes',
+                        ChecklistResponseType::ComponentStatus => 'functional',
+                        ChecklistResponseType::TaskDone => 'done',
                         ChecklistResponseType::Number => '45',
                         ChecklistResponseType::Text => null,
                     },
-                    'is_passed' => in_array($item->response_type, [ChecklistResponseType::PassFail, ChecklistResponseType::YesNo], true) ? true : null,
+                    'is_passed' => $item->response_type->hasChoices() ? true : null,
                 ]);
             }
         }

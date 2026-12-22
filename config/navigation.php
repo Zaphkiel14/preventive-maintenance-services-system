@@ -42,6 +42,7 @@ return [
                 'equipment-types.index' => 'Equipment types',
                 'ims-item-mappings.index' => 'IMS item mapping',
                 'checklist-templates.index' => 'Checklists',
+                'document-settings.index' => 'Document settings',
             ],
         ],
 

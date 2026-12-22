@@ -3,7 +3,7 @@
 namespace App\Enums;
 
 /**
- * The fixed answers of pass/fail and yes/no checklist items. Number and text items hold free input instead.
+ * The fixed answers of checklist items with choices. Number and text items hold free input instead.
  */
 enum ChecklistAnswer: string
 {
@@ -11,6 +11,12 @@ enum ChecklistAnswer: string
     case Fail = 'fail';
     case Yes = 'yes';
     case No = 'no';
+    case Functional = 'functional';
+    case NonFunctional = 'non_functional';
+    case NeedsReplacement = 'needs_replacement';
+    case Done = 'done';
+    case NotDone = 'not_done';
+    case NotApplicable = 'not_applicable';
 
     public function label(): string
     {
@@ -19,19 +25,44 @@ enum ChecklistAnswer: string
             self::Fail => 'Fail',
             self::Yes => 'Yes',
             self::No => 'No',
+            self::Functional => 'Functional',
+            self::NonFunctional => 'Non-functional',
+            self::NeedsReplacement => 'Needs replacement',
+            self::Done => 'Done',
+            self::NotDone => 'Not done',
+            self::NotApplicable => 'N/A',
+        };
+    }
+
+    /** The mark printed on the document. */
+    public function symbol(): string
+    {
+        return match ($this) {
+            self::Pass, self::Yes, self::Functional, self::Done => '✓',
+            self::Fail, self::No, self::NonFunctional, self::NotDone => 'X',
+            self::NeedsReplacement => 'NR',
+            self::NotApplicable => 'N/A',
         };
     }
 
     /** The <flux:badge> colour. */
     public function color(): string
     {
-        return $this->isPassing() ? 'green' : 'red';
+        return match ($this) {
+            self::NeedsReplacement => 'amber',
+            self::NotApplicable => 'zinc',
+            default => $this->isPassing() ? 'green' : 'red',
+        };
     }
 
-    /** Pass and Yes count as passed; Fail and No as failed. */
-    public function isPassing(): bool
+    /** True when passed, false when failed, null when the item does not apply. */
+    public function isPassing(): ?bool
     {
-        return $this === self::Pass || $this === self::Yes;
+        return match ($this) {
+            self::Pass, self::Yes, self::Functional, self::Done => true,
+            self::Fail, self::No, self::NonFunctional, self::NeedsReplacement, self::NotDone => false,
+            self::NotApplicable => null,
+        };
     }
 
     /**
@@ -44,6 +75,8 @@ enum ChecklistAnswer: string
         return match ($type) {
             ChecklistResponseType::PassFail => [self::Pass, self::Fail],
             ChecklistResponseType::YesNo => [self::Yes, self::No],
+            ChecklistResponseType::ComponentStatus => [self::Functional, self::NonFunctional, self::NeedsReplacement, self::NotApplicable],
+            ChecklistResponseType::TaskDone => [self::Done, self::NotDone, self::NotApplicable],
             ChecklistResponseType::Number, ChecklistResponseType::Text => [],
         };
     }

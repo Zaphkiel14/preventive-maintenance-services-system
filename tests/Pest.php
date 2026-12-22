@@ -1,11 +1,22 @@
 <?php
 
+use App\Enums\ChecklistAnswer;
+use App\Enums\DeviceCondition;
+use App\Livewire\MaintenanceLogs\Create as MaintenanceLogCreate;
+use App\Livewire\MaintenanceLogs\Edit as MaintenanceLogEdit;
+use App\Models\ChecklistTemplates;
 use App\Models\Devices;
 use App\Models\EquipmentTypes;
+use App\Models\MaintenanceLogFields;
+use App\Models\MaintenanceLogItems;
+use App\Models\MaintenanceLogs;
+use App\Models\User;
+use Database\Seeders\ComputerMaintenanceChecklistSeeder;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /*
@@ -135,4 +146,118 @@ function deviceWaitingToBeSent(): Devices
     return Devices::factory()->unregistered()->ofType(EquipmentTypes::factory()->create())->create([
         'description' => 'PRIVATE-DESCRIPTION', 'serial_number' => null,
     ]);
+}
+
+/** Run the Computer Maintenance Checklist seeder and return the desktop checklist it added. */
+function seededComputerChecklist(string $typeCode = 'desktop'): ChecklistTemplates
+{
+    test()->seed(ComputerMaintenanceChecklistSeeder::class);
+
+    return ChecklistTemplates::query()
+        ->whereRelation('equipmentType', 'code', $typeCode)
+        ->where('name', 'Computer Maintenance Checklist')
+        ->sole();
+}
+
+/** A serviceable desktop whose active checklist is the seeded computer checklist. */
+function desktopWithComputerChecklist(array $attributes = []): Devices
+{
+    $template = seededComputerChecklist();
+
+    return Devices::factory()->mapped($template->equipmentType)->create($attributes);
+}
+
+/** Start (or resume) a draft for the device, signed in as the user. */
+function startDraft(User $user, Devices $device): MaintenanceLogs
+{
+    test()->actingAs($user);
+    Livewire::test(MaintenanceLogCreate::class, ['device' => $device])->call('start')->assertHasNoErrors();
+
+    return MaintenanceLogs::query()->draft()->where('device_id', $device->id)->where('performed_by', $user->id)->sole();
+}
+
+/**
+ * A passing answer and no remarks for every item of the log, keyed by item id.
+ *
+ * @return array<int, array{response: string, remarks: string}>
+ */
+function passingAnswers(MaintenanceLogs $log): array
+{
+    return $log->items()->get()->mapWithKeys(fn (MaintenanceLogItems $item): array => [$item->id => [
+        // Number and text items have no choices and are left unanswered.
+        'response' => collect(ChecklistAnswer::forType($item->response_type))->first()->value ?? '',
+        'remarks' => '',
+    ]])->all();
+}
+
+/**
+ * Complete the draft with a passing answer everywhere; $set overrides or adds Livewire properties.
+ *
+ * @param  array<string, mixed>  $set
+ */
+function completeDraft(MaintenanceLogs $log, array $set = []): MaintenanceLogs
+{
+    $page = Livewire::test(MaintenanceLogEdit::class, ['log' => $log])
+        ->set('form.answers', passingAnswers($log))
+        ->set('form.condition_after', DeviceCondition::Serviceable->value);
+
+    foreach ($set as $property => $value) {
+        $page->set($property, $value);
+    }
+
+    $page->call('complete')->assertHasNoErrors();
+
+    return $log->refresh();
+}
+
+/** The log's header field with this label. */
+function logField(MaintenanceLogs $log, string $label): MaintenanceLogFields
+{
+    return $log->fields()->where('label', $label)->sole();
+}
+
+/** A real PNG (or JPEG) of the given size. */
+function imageBytes(int $width = 20, int $height = 20, string $type = 'png'): string
+{
+    $image = imagecreatetruecolor($width, $height);
+    ob_start();
+    $type === 'png' ? imagepng($image) : imagejpeg($image);
+
+    return (string) ob_get_clean();
+}
+
+/**
+ * The text drawn on the pages of a dompdf PDF, one space between the pieces dompdf draws.
+ */
+function pdfText(string $pdf): string
+{
+    // Exactly one newline on each side: compressed data may itself end in a carriage return.
+    preg_match_all('/stream\n(.*?)\nendstream/s', $pdf, $streams);
+    $text = [];
+
+    foreach ($streams[1] as $stream) {
+        $content = @gzuncompress($stream);
+        $content = $content === false ? $stream : $content;
+        preg_match_all('/\bBT\b.*?\bET\b/s', $content, $blocks);
+
+        foreach ($blocks[0] as $block) {
+            preg_match_all('/\(((?:\\\\.|[^\\\\()])*)\)/s', $block, $strings);
+
+            foreach ($strings[1] as $string) {
+                $string = preg_replace_callback(
+                    '/\\\\(.)/s',
+                    fn (array $match): string => ['n' => "\n", 'r' => "\r", 't' => "\t"][$match[1]] ?? $match[1],
+                    $string,
+                );
+                $text[] = str_contains($string, "\0") ? mb_convert_encoding($string, 'UTF-8', 'UTF-16BE') : $string;
+            }
+        }
+    }
+
+    return implode(' ', $text);
+}
+
+function pdfPageCount(string $pdf): int
+{
+    return preg_match_all('#/Type\s*/Page\b#', $pdf);
 }
