@@ -1,7 +1,11 @@
 <flux:card>
-    <div class="mb-4">
-        <flux:heading size="xl" level="1">{{ __('Devices') }}</flux:heading>
-        <flux:text class="mt-1">{{ __('Equipment that can be maintained, from the inventory system and recorded by hand.') }}</flux:text>
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+            <flux:heading size="xl" level="1">{{ __('Devices') }}</flux:heading>
+            <flux:text class="mt-1">{{ __('Equipment that can be maintained, from the inventory system and recorded by hand.') }}</flux:text>
+        </div>
+
+        <livewire:devices.refresh-from-ims />
     </div>
 
     {{-- Toolbar --}}

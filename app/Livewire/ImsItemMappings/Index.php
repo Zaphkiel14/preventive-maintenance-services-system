@@ -6,7 +6,6 @@ use App\Livewire\Concerns\SortsTable;
 use App\Models\Devices;
 use App\Models\ImsItemTypeMappings;
 use App\Services\ImsClient;
-use App\Services\ImsDeviceSync;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Client\ConnectionException;
@@ -145,9 +144,10 @@ class Index extends Component
     }
 
     #[On('ims-item-mapping-saved')]
+    #[On('ims-refreshed')]
     public function refreshList(): void
     {
-        unset($this->rows, $this->unmappedCount);
+        unset($this->rows, $this->imsError, $this->unmappedCount);
     }
 
     /** Remove the mapping; the item's devices go back to "Needs classification". */
@@ -158,22 +158,6 @@ class Index extends Component
 
         unset($this->rows, $this->unmappedCount);
         Flux::toast(variant: 'success', text: __('Mapping removed.'));
-    }
-
-    /** Pull equipment from IMS now, as the hourly job does. Never throws. */
-    public function syncNow(ImsDeviceSync $sync): void
-    {
-        Gate::authorize('manage-maintenance-setup');
-        try {
-            $result = $sync->run();
-        } catch (ConnectionException|RequestException|RuntimeException $exception) {
-            Flux::toast(variant: 'danger', text: __('IMS sync failed: :message', ['message' => $exception->getMessage()]));
-
-            return;
-        }
-
-        unset($this->rows, $this->imsError, $this->unmappedCount);
-        Flux::toast(variant: 'success', text: __('Synced from IMS: :created new, :updated updated.', ['created' => $result['created'], 'updated' => $result['updated'] + $result['linked']]));
     }
 
     /**

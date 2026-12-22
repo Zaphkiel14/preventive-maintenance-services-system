@@ -18,8 +18,12 @@
 
 - A nightly full sync with the inventory system. Equipment it no longer lists as ICT becomes read-only and is marked "No longer listed". Its maintenance history stays, and it opens up again if the inventory system lists it again.
 
+- Administrators can pull the latest data at any time with "Refresh from IMS" on the Devices and IMS item mapping pages. It updates the equipment, the answers to registration requests and the office list, and the next automatic update then follows about an hour later. Both pages show when the data was last updated and when the next update is due.
+
 ### Changed
 
+- "Sync now" on the IMS item mapping page is replaced by "Refresh from IMS".
+- If an automatic update from the inventory system fails, it is tried again after about five minutes instead of an hour.
 - When you record equipment that isn't in the inventory system, you now pick its location from the official list of offices and units, the same list the inventory system uses. It is still optional, and a room or other detail can be typed separately.
 - Pages now use the same card layout as the inventory system, with the search, filters and main button in a toolbar above each table.
 - The first administrator account now comes from the `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` settings, the same way as the inventory system. In production, seeding stops if the email or password is missing.

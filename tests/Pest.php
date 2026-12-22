@@ -95,3 +95,25 @@ function fakeSwitchableAreasApi(): stdClass
 }
 
 dataset('area outages', ['server error', 'unreachable', 'no data']);
+
+/**
+ * A configured IMS listing one unit. Set ->down to true to answer every call with a 500 whose body must never reach
+ * a user, and ->requestsDown to fail only the registration status checks.
+ */
+function fakeImsApi(): stdClass
+{
+    $api = (object) ['down' => false, 'requestsDown' => false];
+    config(['services.ims.url' => 'https://ims.test', 'services.ims.token' => 'pmss-token']);
+    $answer = fn (array $body, bool $down) => $down ? Http::response(['message' => 'SECRET-BODY'], 500) : Http::response($body);
+
+    Http::fake([
+        'https://ims.test/api/v1/ict-items*' => fn () => $answer(['data' => [], 'next_page_url' => null], $api->down),
+        'https://ims.test/api/v1/ict-properties*' => fn () => $answer(['data' => [[
+            'id' => 501, 'item_name' => 'Desktop Computer Set', 'property_number' => 'PAR-2026-0001',
+            'document_status' => 'active', 'updated_at' => '2026-12-18T08:00:00+08:00',
+        ]], 'next_page_url' => null], $api->down),
+        'https://ims.test/api/v1/property-registration-requests/*' => fn () => $answer(['data' => ['status' => 'pending']], $api->requestsDown),
+    ]);
+
+    return $api;
+}

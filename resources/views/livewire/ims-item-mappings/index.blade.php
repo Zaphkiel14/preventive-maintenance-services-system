@@ -1,7 +1,11 @@
 <flux:card>
-    <div class="mb-4">
-        <flux:heading size="xl" level="1">{{ __('IMS item mapping') }}</flux:heading>
-        <flux:text class="mt-1">{{ __('Match each item in the inventory system to an equipment type so its devices can be maintained.') }}</flux:text>
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+            <flux:heading size="xl" level="1">{{ __('IMS item mapping') }}</flux:heading>
+            <flux:text class="mt-1">{{ __('Match each item in the inventory system to an equipment type so its devices can be maintained.') }}</flux:text>
+        </div>
+
+        <livewire:devices.refresh-from-ims />
     </div>
 
     @if ($this->imsError)
@@ -27,11 +31,6 @@
                 <flux:radio value="all" :label="__('All items')" />
                 <flux:radio value="unmapped" :label="__('Needs classification')" />
             </flux:radio.group>
-
-            <flux:button size="sm" icon="arrow-path" wire:click="syncNow" wire:loading.attr="disabled" wire:target="syncNow">
-                <span wire:loading.remove wire:target="syncNow">{{ __('Sync from IMS') }}</span>
-                <span wire:loading wire:target="syncNow">{{ __('Syncing…') }}</span>
-            </flux:button>
         </div>
     </div>
 
@@ -104,7 +103,7 @@
                         <div class="flex flex-col items-center justify-center gap-2 py-8 text-center">
                             <flux:icon name="inbox" variant="outline" class="size-8 text-zinc-400" />
                             <flux:heading size="sm">{{ __('No items found') }}</flux:heading>
-                            <flux:text size="sm" class="text-zinc-500">{{ $search !== '' || $filter === 'unmapped' ? __('No items match.') : __('No items yet. Use Sync from IMS to load them.') }}</flux:text>
+                            <flux:text size="sm" class="text-zinc-500">{{ $search !== '' || $filter === 'unmapped' ? __('No items match.') : __('No items yet. Use Refresh from IMS to load them.') }}</flux:text>
                         </div>
                     </flux:table.cell>
                 </flux:table.row>

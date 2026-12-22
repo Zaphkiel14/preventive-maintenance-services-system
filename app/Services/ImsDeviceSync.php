@@ -9,6 +9,7 @@ use App\Models\Devices;
 use App\Models\ImsItemTypeMappings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -18,15 +19,69 @@ use Illuminate\Support\Facades\DB;
  */
 class ImsDeviceSync
 {
+    /** When the last successful run started (Unix time). */
+    private const LAST_SYNCED_CACHE_KEY = 'ims-sync.last-synced-at';
+
+    private const LOCK_KEY = 'ims-sync.running';
+
+    /** Longer than a slow sync; frees the lock if a run is killed before it can release it. */
+    private const LOCK_SECONDS = 1800;
+
     public function __construct(private readonly ImsClient $ims) {}
 
     /**
+     * Only one run at a time. A successful one restarts the hourly timer.
+     *
      * @param  bool  $full  Ignore the saved cursor, pull every unit, and retire the ones IMS no longer lists.
      * @return array{created: int, updated: int, linked: int, retired: int, mappings: int}
+     *
+     * @throws ImsSyncAlreadyRunning
      */
     public function run(bool $full = false): array
     {
-        $startedAt = CarbonImmutable::now()->startOfSecond();
+        $lock = Cache::lock(self::LOCK_KEY, self::LOCK_SECONDS);
+
+        if (! $lock->get()) {
+            throw new ImsSyncAlreadyRunning(__('A sync is already running. Try again in a moment.'));
+        }
+
+        try {
+            $startedAt = CarbonImmutable::now()->startOfSecond();
+            $result = $this->pull($full, $startedAt);
+
+            Cache::forever(self::LAST_SYNCED_CACHE_KEY, $startedAt->getTimestamp());
+
+            return $result;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    public function lastSyncedAt(): ?CarbonImmutable
+    {
+        $timestamp = Cache::get(self::LAST_SYNCED_CACHE_KEY);
+
+        return is_numeric($timestamp) ? CarbonImmutable::createFromTimestamp((int) $timestamp, config('app.timezone')) : null;
+    }
+
+    public function nextSyncAt(): ?CarbonImmutable
+    {
+        return $this->lastSyncedAt()?->addHour();
+    }
+
+    /** Compared by the minute, so a run that started at 10:00:03 is due at 11:00. */
+    public function isDue(): bool
+    {
+        $next = $this->nextSyncAt();
+
+        return $next === null || CarbonImmutable::now()->startOfMinute()->greaterThanOrEqualTo($next->startOfMinute());
+    }
+
+    /**
+     * @return array{created: int, updated: int, linked: int, retired: int, mappings: int}
+     */
+    private function pull(bool $full, CarbonImmutable $startedAt): array
+    {
         $result = ['created' => 0, 'updated' => 0, 'linked' => 0, 'retired' => 0, 'mappings' => $this->refreshMappingSnapshots()];
 
         // Oldest first, all in one transaction: a failure saves nothing, so the cursor never skips a failed row.

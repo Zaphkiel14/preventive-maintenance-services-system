@@ -183,8 +183,9 @@ class Index extends Component
         return Devices::query()->whereNotNull('location')->distinct()->orderBy('location')->pluck('location')->map(fn (mixed $location): string => (string) $location)->values()->all();
     }
 
-    /** Rerender after a device is recorded. */
+    /** Rerender after a device is recorded or a refresh from IMS. */
     #[On('device-recorded')]
+    #[On('ims-refreshed')]
     public function refreshList(): void
     {
         unset($this->devices, $this->locations);

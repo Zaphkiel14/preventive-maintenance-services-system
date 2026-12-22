@@ -35,6 +35,9 @@ class AdministrativeAreaService
     /** Why there is no list, so a later call in this request doesn't retry. */
     protected ?Throwable $failure = null;
 
+    /** Whether the list in memory is the last good one, served because the API failed. */
+    protected bool $stale = false;
+
     /**
      * The area list: from the cache, else from the API. While the API is
      * failing, the last list it returned is served instead.
@@ -81,6 +84,8 @@ class AdministrativeAreaService
         }
 
         if (Cache::has(self::UNAVAILABLE_CACHE_KEY)) {
+            $this->stale = true;
+
             return $this->lastGood()
                 ?? throw new RuntimeException('The administrative areas API is unavailable.');
         }
@@ -90,6 +95,7 @@ class AdministrativeAreaService
         } catch (ConnectionException|RequestException|UnexpectedValueException $e) {
             Cache::put(self::UNAVAILABLE_CACHE_KEY, true, self::UNAVAILABLE_SECONDS);
             report($e);
+            $this->stale = true;
 
             return $this->lastGood() ?? throw $e;
         }
@@ -306,6 +312,12 @@ class AdministrativeAreaService
         return $areas->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
     }
 
+    /** Whether the list just loaded is an old one because the API failed, for a caller that must say so. */
+    public function isStale(): bool
+    {
+        return $this->stale;
+    }
+
     /**
      * Reload from the API now, even if it failed a moment ago. The last good
      * list is still served if this call fails too.
@@ -319,6 +331,7 @@ class AdministrativeAreaService
         $this->areas = null;
         $this->sharedNames = null;
         $this->failure = null;
+        $this->stale = false;
 
         return $this->all();
     }

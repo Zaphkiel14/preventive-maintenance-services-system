@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\ImsDeviceSync;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -14,8 +15,9 @@ if (config('telescope.enabled')) {
     Schedule::command('telescope:prune --hours=24')->daily();
 }
 
-// Pull ICT equipment from the IMS every hour; skip a run if the last is still going.
-Schedule::command('pmss:sync-ims')->hourly()->withoutOverlapping();
+// Pull ICT equipment from the IMS an hour after the last successful sync, so a manual refresh restarts the timer and a
+// failed run is retried five minutes later.
+Schedule::command('pmss:sync-ims')->everyFiveMinutes()->when(fn (): bool => app(ImsDeviceSync::class)->isDue())->withoutOverlapping();
 
 // Once a night pull every unit: IMS does not flag units whose item moved into or out of the ICT category as changed.
 Schedule::command('pmss:sync-ims --full')->dailyAt('01:40')->withoutOverlapping();
