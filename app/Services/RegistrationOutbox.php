@@ -324,6 +324,14 @@ class RegistrationOutbox
                     'ims_document_status', 'ims_updated_at', 'last_synced_at',
                 ]) + ['source' => DeviceSource::Ims];
 
+                // Keep the earlier cycle, with its dates, so the moved history still drives the schedule.
+                $cycle = $duplicate->maintenance_cycle_started_on;
+
+                if ($cycle !== null && ($device->maintenance_cycle_started_on === null || $cycle->lessThan($device->maintenance_cycle_started_on))) {
+                    $attributes['maintenance_cycle_started_on'] = $cycle;
+                    $attributes['next_maintenance_due_on'] = $duplicate->next_maintenance_due_on;
+                }
+
                 $duplicate->update(['ims_property_line_id' => null, 'property_number' => null]);
                 $duplicate->delete();
             }

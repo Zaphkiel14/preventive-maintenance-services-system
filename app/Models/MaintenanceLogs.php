@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\DeviceCondition;
+use App\Enums\MaintenanceKind;
 use App\Enums\MaintenanceLogStatus;
 use Database\Factories\MaintenanceLogsFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -18,6 +19,15 @@ use Illuminate\Support\Collection;
  * One maintenance visit to a device, with its checklist answers and the actions taken.
  *
  * @property int $id
+ * @property string|null $number
+ * @property MaintenanceKind $kind
+ * @property Carbon|null $scheduled_on
+ * @property int|null $follow_up_of_id
+ * @property string|null $pending_reason
+ * @property Carbon|null $pending_at
+ * @property string|null $cancelled_reason
+ * @property Carbon|null $cancelled_at
+ * @property int|null $cancelled_by
  * @property int $device_id
  * @property int|null $checklist_template_id
  * @property int $performed_by
@@ -34,17 +44,32 @@ use Illuminate\Support\Collection;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Devices $device
+ * @property-read MaintenanceLogs|null $followUpOf
+ * @property-read User|null $canceller
  * @property-read User $performer
  * @property-read ChecklistTemplates|null $checklistTemplate
  */
 #[Fillable([
     'device_id', 'checklist_template_id', 'performed_by', 'performed_at', 'status', 'condition_after', 'remarks',
     'next_due_on', 'started_at', 'conducted_by_name', 'conducted_by_position', 'verified_by_name', 'verified_by_position',
+    'kind', 'scheduled_on', 'follow_up_of_id', 'pending_reason', 'pending_at',
+    'cancelled_reason', 'cancelled_at', 'cancelled_by',
 ])]
 class MaintenanceLogs extends Model
 {
     /** @use HasFactory<MaintenanceLogsFactory> */
     use HasFactory;
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['kind' => 'scheduled'];
+
+    protected static function booted(): void
+    {
+        // From the id, so two people starting at once can never get the same number.
+        static::created(function (MaintenanceLogs $log): void {
+            $log->forceFill(['number' => sprintf('PM-%d-%05d', ($log->created_at ?? now())->year, $log->id)])->saveQuietly();
+        });
+    }
 
     /**
      * @return array<string, string>
@@ -57,6 +82,10 @@ class MaintenanceLogs extends Model
             'condition_after' => DeviceCondition::class,
             'next_due_on' => 'date',
             'started_at' => 'datetime',
+            'kind' => MaintenanceKind::class,
+            'scheduled_on' => 'date',
+            'pending_at' => 'datetime',
+            'cancelled_at' => 'datetime',
         ];
     }
 
@@ -76,6 +105,26 @@ class MaintenanceLogs extends Model
     public function performer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'performed_by');
+    }
+
+    /**
+     * Who called off a cancelled log.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function canceller(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    /**
+     * The completed log a follow-up was opened from.
+     *
+     * @return BelongsTo<MaintenanceLogs, $this>
+     */
+    public function followUpOf(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'follow_up_of_id');
     }
 
     /** @return HasMany<MaintenanceLogItems, $this> */
@@ -138,5 +187,25 @@ class MaintenanceLogs extends Model
     public function scopeDraft(Builder $query): Builder
     {
         return $query->where('status', MaintenanceLogStatus::Draft);
+    }
+
+    /**
+     * @param  Builder<MaintenanceLogs>  $query
+     * @return Builder<MaintenanceLogs>
+     */
+    public function scopePending(Builder $query): Builder
+    {
+        return $query->where('status', MaintenanceLogStatus::Pending);
+    }
+
+    /**
+     * Unfinished: in progress or pending. A device has at most one.
+     *
+     * @param  Builder<MaintenanceLogs>  $query
+     * @return Builder<MaintenanceLogs>
+     */
+    public function scopeOpen(Builder $query): Builder
+    {
+        return $query->whereIn('status', [MaintenanceLogStatus::Draft, MaintenanceLogStatus::Pending]);
     }
 }

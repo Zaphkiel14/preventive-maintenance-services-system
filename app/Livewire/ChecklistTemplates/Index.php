@@ -6,6 +6,7 @@ use App\Enums\MaintenanceFrequency;
 use App\Livewire\Concerns\SortsTable;
 use App\Models\ChecklistTemplates;
 use App\Models\EquipmentTypes;
+use App\Services\MaintenanceSchedule;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -116,7 +117,7 @@ class Index extends Component
     public function deactivate(int $id): void
     {
         Gate::authorize('manage-maintenance-setup');
-        ChecklistTemplates::query()->findOrFail($id)->update(['is_active' => false]);
+        ChecklistTemplates::query()->findOrFail($id)->deactivate();
 
         unset($this->templates);
         Flux::toast(variant: 'success', text: __('Checklist deactivated.'));
@@ -135,6 +136,7 @@ class Index extends Component
         }
 
         $template->delete();
+        app(MaintenanceSchedule::class)->refreshType($template->equipment_type_id);
 
         unset($this->templates);
         Flux::toast(variant: 'success', text: __('Checklist deleted.'));

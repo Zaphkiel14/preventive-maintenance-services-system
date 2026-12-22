@@ -2,8 +2,10 @@
 
 namespace App\Livewire\Forms;
 
+use App\Models\Devices;
 use App\Models\EquipmentTypes;
 use App\Models\ImsItemTypeMappings;
+use App\Services\MaintenanceSchedule;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Form;
@@ -55,7 +57,7 @@ class ImsItemMappingForm extends Form
     {
         $this->validate();
 
-        return ImsItemTypeMappings::query()->updateOrCreate(
+        $mapping = ImsItemTypeMappings::query()->updateOrCreate(
             ['ims_inventory_item_id' => $this->ims_inventory_item_id],
             [
                 'ims_item_code' => $this->ims_item_code,
@@ -63,5 +65,9 @@ class ImsItemMappingForm extends Form
                 'equipment_type_id' => $this->equipment_type_id,
             ],
         );
+
+        app(MaintenanceSchedule::class)->refreshUnserviced(Devices::query()->where('ims_inventory_item_id', $mapping->ims_inventory_item_id));
+
+        return $mapping;
     }
 }

@@ -49,6 +49,9 @@ class ImsDeviceSync
             $startedAt = CarbonImmutable::now()->startOfSecond();
             $result = $this->pull($full, $startedAt);
 
+            // New units get their first due date; newly mapped or retyped ones are recalculated.
+            app(MaintenanceSchedule::class)->refreshUnserviced();
+
             Cache::forever(self::LAST_SYNCED_CACHE_KEY, $startedAt->getTimestamp());
 
             return $result;

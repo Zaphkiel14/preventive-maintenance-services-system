@@ -4,7 +4,7 @@ namespace App\Livewire\MaintenanceLogs;
 
 use App\Enums\DeviceCondition;
 use App\Enums\MaintenanceActionType;
-use App\Enums\MaintenanceLogStatus;
+use App\Enums\PendingReasonPreset;
 use App\Livewire\Forms\MaintenanceLogForm;
 use App\Models\ChecklistTemplateSections;
 use App\Models\MaintenanceLogItems;
@@ -18,8 +18,8 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * Fill in a draft: answers, actions taken, condition after and when it was done. Only its performer can open it; a
- * completed log redirects to its read-only page.
+ * Fill in an unfinished log (in progress or pending): answers, actions taken, condition after and when it was done.
+ * Only its performer can open it; a completed or cancelled log redirects to its read-only page.
  */
 #[Title('Maintenance log')]
 class Edit extends Component
@@ -33,7 +33,7 @@ class Edit extends Component
     {
         abort_unless($log->performed_by === auth()->id(), 403);
 
-        if ($log->status === MaintenanceLogStatus::Completed) {
+        if (! $log->status->isOpen()) {
             $this->redirectRoute('maintenance-logs.show', $log, navigate: true);
 
             return;
@@ -52,7 +52,7 @@ class Edit extends Component
     #[Computed]
     public function log(): MaintenanceLogs
     {
-        return MaintenanceLogs::query()->with(['device', 'checklistTemplate', 'fields', 'items.checklistTemplateItem.section'])->findOrFail($this->logId);
+        return MaintenanceLogs::query()->with(['device', 'checklistTemplate', 'followUpOf', 'fields', 'items.checklistTemplateItem.section'])->findOrFail($this->logId);
     }
 
     /**
@@ -66,13 +66,22 @@ class Edit extends Component
         return $this->log()->itemGroups();
     }
 
-    /** Save the draft as it stands; nothing is required yet. */
+    /** Save the log as it stands; nothing is required yet (a pending one keeps its reason). */
     public function save(): void
     {
         $this->form->store();
 
         unset($this->log);
-        Flux::toast(variant: 'success', text: __('Draft saved.'));
+        Flux::toast(variant: 'success', text: __('Saved.'));
+    }
+
+    /** Set the log aside with the reason in form.pending_reason, and go back to the device. */
+    public function markPending(): void
+    {
+        $log = $this->form->markPending();
+
+        Flux::toast(variant: 'success', text: __('Saved as pending.'));
+        $this->redirectRoute('devices.show', $log->device_id, navigate: true);
     }
 
     /** Validate everything, complete the log and open it read-only. */
@@ -80,7 +89,9 @@ class Edit extends Component
     {
         $log = $this->form->complete();
 
-        Flux::toast(variant: 'success', text: __('Maintenance logged. Next due :date.', ['date' => $log->next_due_on?->format('M d, Y')]));
+        Flux::toast(variant: 'success', text: $log->next_due_on === null
+            ? __('Maintenance logged.')
+            : __('Maintenance logged. Next due :date.', ['date' => $log->next_due_on->format('M d, Y')]));
         $this->redirectRoute('maintenance-logs.show', $log, navigate: true);
     }
 
@@ -94,14 +105,14 @@ class Edit extends Component
         $this->form->removeAction($index);
     }
 
-    /** Delete this draft and go back to the device. */
+    /** Delete this unfinished (not pending) maintenance and go back to the device. */
     public function discard(): void
     {
         $log = MaintenanceLogs::query()->draft()->where('performed_by', auth()->id())->findOrFail($this->logId);
         $deviceId = $log->device_id;
         $log->delete();
 
-        Flux::toast(variant: 'success', text: __('Draft discarded.'));
+        Flux::toast(variant: 'success', text: __('Maintenance discarded.'));
         $this->redirectRoute('devices.show', $deviceId, navigate: true);
     }
 
@@ -110,6 +121,7 @@ class Edit extends Component
         return view('livewire.maintenance-logs.edit', [
             'conditions' => DeviceCondition::cases(),
             'actionTypes' => MaintenanceActionType::cases(),
+            'pendingReasons' => PendingReasonPreset::cases(),
         ]);
     }
 }

@@ -4,6 +4,7 @@ namespace App\Livewire\Forms;
 
 use App\Enums\MaintenanceFrequency;
 use App\Models\EquipmentTypes;
+use App\Services\MaintenanceSchedule;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Form;
@@ -57,6 +58,12 @@ class EquipmentTypeForm extends Form
 
         $validated = $this->validate();
 
-        return EquipmentTypes::query()->updateOrCreate(['id' => $this->id], $validated);
+        $type = EquipmentTypes::query()->updateOrCreate(['id' => $this->id], $validated);
+
+        if ($type->wasChanged('default_frequency')) {
+            app(MaintenanceSchedule::class)->refreshType($type->id);
+        }
+
+        return $type;
     }
 }

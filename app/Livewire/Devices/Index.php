@@ -4,7 +4,7 @@ namespace App\Livewire\Devices;
 
 use App\Enums\DeviceSource;
 use App\Enums\DeviceStatusFilter;
-use App\Enums\MaintenanceLogStatus;
+use App\Livewire\Concerns\SortsDevices;
 use App\Livewire\Concerns\SortsTable;
 use App\Models\Devices;
 use App\Models\EquipmentTypes;
@@ -12,7 +12,6 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
@@ -23,6 +22,7 @@ use Livewire\WithPagination;
 #[Title('Devices')]
 class Index extends Component
 {
+    use SortsDevices;
     use SortsTable;
     use WithPagination;
 
@@ -111,49 +111,10 @@ class Index extends Component
         $direction = $this->sortDirection();
 
         return match ($this->sortColumn()) {
-            'device' => $this->orderEmptyLast($query, $this->deviceNameSql(), [], $direction),
-            // The override's name, else the name of the type mapped to the IMS item.
-            'equipment_type' => $this->orderEmptyLast($query, 'lower(coalesce('
-                .'(select equipment_types.name from equipment_types where equipment_types.id = devices.equipment_type_id), '
-                .'(select equipment_types.name from ims_item_type_mappings inner join equipment_types on equipment_types.id = ims_item_type_mappings.equipment_type_id '
-                .'where ims_item_type_mappings.ims_inventory_item_id = devices.ims_inventory_item_id)))', [], $direction),
-            'location' => $this->orderEmptyLast($query, "lower(nullif(devices.location, ''))", [], $direction),
             'source' => $this->orderByRank($query, 'devices.source', $this->sourcesByLabel(), $direction),
-            'next_due' => $this->orderEmptyLast($query, 'devices.next_maintenance_due_on', [], $direction),
-            'last_maintenance' => $this->orderEmptyLast($query, '(select max(maintenance_logs.performed_at) from maintenance_logs '
-                .'where maintenance_logs.device_id = devices.id and maintenance_logs.status = ?)', [MaintenanceLogStatus::Completed->value], $direction),
-            default => $this->orderEmptyLast($query, 'devices.next_maintenance_due_on', [], 'asc'),
+            null => $this->orderDevicesBy($query, 'next_due', 'asc'),
+            default => $this->orderDevicesBy($query, $this->sortColumn(), $direction),
         };
-    }
-
-    /**
-     * Orders by a SQL expression written in the code (never client input), with nulls last in both directions.
-     *
-     * @param  Builder<Devices>  $query
-     * @param  literal-string  $expression
-     * @param  list<string>  $bindings
-     * @param  'asc'|'desc'  $direction
-     * @return Builder<Devices>
-     */
-    private function orderEmptyLast(Builder $query, string $expression, array $bindings, string $direction): Builder
-    {
-        return $query
-            ->orderByRaw('case when '.$expression.' is null then 1 else 0 end', $bindings)
-            ->orderByRaw($expression.' '.$direction, $bindings);
-    }
-
-    /**
-     * The name the list shows: the description, else brand and model. MySQL reads || as "or", so it needs concat().
-     *
-     * @return literal-string
-     */
-    private function deviceNameSql(): string
-    {
-        $brandAndModel = in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)
-            ? "concat(coalesce(devices.brand, ''), ' ', coalesce(devices.model, ''))"
-            : "coalesce(devices.brand, '') || ' ' || coalesce(devices.model, '')";
-
-        return "lower(coalesce(nullif(devices.description, ''), nullif(trim(".$brandAndModel."), '')))";
     }
 
     /** @return list<string> */

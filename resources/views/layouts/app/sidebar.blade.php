@@ -34,8 +34,12 @@
                 {{ __('Devices') }}
             </flux:sidebar.item>
 
+            <flux:sidebar.item icon="wrench-screwdriver" :href="route('maintenance.index')" wire:navigate.hover>
+                {{ __('Maintenance') }}
+            </flux:sidebar.item>
+
             @can('manage-maintenance-setup')
-            <flux:sidebar.group expandable icon="wrench-screwdriver" :heading="__('Maintenance setup')" class="grid">
+            <flux:sidebar.group expandable icon="adjustments-horizontal" :heading="__('Maintenance setup')" class="grid">
                 <flux:sidebar.item :href="route('equipment-types.index')" wire:navigate.hover>
                     {{ __('Equipment types') }}
                 </flux:sidebar.item>

@@ -109,7 +109,7 @@ class Show extends Component
     public function deactivate(): void
     {
         Gate::authorize('manage-maintenance-setup');
-        $this->template()->update(['is_active' => false]);
+        $this->template()->deactivate();
 
         unset($this->template);
         Flux::toast(variant: 'success', text: __('Checklist deactivated.'));

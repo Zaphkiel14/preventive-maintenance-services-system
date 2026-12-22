@@ -173,13 +173,13 @@ it('limits how often the document can be requested', function () {
     $this->get($url)->assertTooManyRequests();
 });
 
-it('will not let another user open, save, complete or discard someone else\'s draft', function () {
+it('will not let another user edit, save, complete or discard someone else\'s draft', function () {
     $log = startDraft(User::factory()->create(), desktopWithComputerChecklist());
     $page = Livewire::test(Edit::class, ['log' => $log])->set('form.answers', passingAnswers($log))->set('form.condition_after', 'serviceable');
     $this->actingAs(User::factory()->create());
 
     $this->get(route('maintenance-logs.edit', $log))->assertForbidden();
-    $this->get(route('maintenance-logs.show', $log))->assertForbidden();
+    $this->get(route('maintenance-logs.show', $log))->assertOk();
     $page->call('save')->assertForbidden();
 
     expect($log->fresh()->status)->toBe(MaintenanceLogStatus::Draft)
@@ -190,7 +190,7 @@ it('changes nothing on another log through answer, remark or header ids it does 
     $device = desktopWithComputerChecklist();
     $victim = startDraft(User::factory()->create(), $device);
     $attacker = User::factory()->create();
-    $mine = startDraft($attacker, $device);
+    $mine = startDraft($attacker, Devices::factory()->mapped($device->itemTypeMapping->equipmentType)->create());
     $item = $victim->items()->first();
     $field = logField($victim, 'COMPUTER NAME');
     $dateField = logField($mine, 'DATE & TIME STARTED');
@@ -223,7 +223,8 @@ it('decides pass or fail on the server, whatever the browser sends', function ()
 it('does not let the browser choose the log being edited', function (string $property) {
     $device = desktopWithComputerChecklist();
     $victim = startDraft(User::factory()->create(), $device);
-    $page = Livewire::test(Edit::class, ['log' => startDraft(User::factory()->create(), $device)]);
+    $other = Devices::factory()->mapped($device->itemTypeMapping->equipmentType)->create();
+    $page = Livewire::test(Edit::class, ['log' => startDraft(User::factory()->create(), $other)]);
 
     $page->set($property, $victim->id);
 })->with(['form.logId', 'form.deviceId', 'logId'])->throws(Exception::class, 'Cannot update locked property');

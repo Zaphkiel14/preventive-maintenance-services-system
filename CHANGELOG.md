@@ -4,6 +4,14 @@
 
 ### Added
 
+- A Maintenance page that lists the equipment to service, with tabs for overdue, due soon (30 days), never serviced, in progress and pending. Filter it by office and equipment type, search it, and start or continue a maintenance from the list.
+- Every maintenance now has its own number, such as PM-2026-00001, and a full page with its schedule, the equipment, the checklist and the result.
+- Save a maintenance as pending when it can't be finished. Give a reason by typing it or tapping a common one. The answers are kept, and the equipment stays due until the maintenance is completed.
+- Administrators can cancel a pending maintenance with a reason, for example when the equipment was returned or disposed of. The record is kept and the schedule doesn't change.
+- Follow-up maintenance, for servicing equipment again without changing its next schedule.
+- Take over someone else's maintenance: anyone can take over a pending one, and administrators can also take over one in progress.
+- Equipment that was never serviced now gets a due date, counted from the day it was added to PMSS. Its first service starts its regular schedule.
+
 - The Computer Maintenance Checklist for desktops and laptops, following the paper form: exterior, interior, software, utility and hardware sections with 66 items. Answers are Functional, Non-functional, Needs replacement or N/A, and Done, Not done or N/A for tasks. Every item has its own Remarks field.
 - Open PDF on a completed log prints the form in the layout of the paper checklist, on one A4 page. Long remarks continue on more pages so nothing is cut off.
 - Checklists can have sections, sub-items, header fields, a printed title and a revision box. Administrators can add, rename, reorder or remove all of them, and preview the printed document.
@@ -18,7 +26,7 @@
 - The maintenance data foundation, which no screens use yet. It covers equipment types (desktop, laptop, printer, server, network switch, router, UPS, scanner, projector), ICT devices (from the inventory system, or recorded locally when they exist only on paper), per-type checklists, maintenance logs and the actions taken. An hourly sync pulls ICT equipment from the inventory system once it is connected.
 - A new Maintenance setup menu with three screens, for administrators only. Equipment types lets you add, edit and turn off types. IMS item mapping shows each ICT item from the inventory system, flags the ones that still need a type, and has a Sync now button. Checklists lets you build a checklist for each type. Once maintenance has been logged against a checklist, any change saves a new version, so past records keep the checklist they were done with.
 - A Devices screen. Find any ICT equipment by property number, serial, brand, model or custodian, and filter by type, location, source or status (overdue dates are marked). Each device has a page with its details, maintenance history and equipment type. You can also record equipment that isn't in the inventory system yet: PMSS warns you when the serial is already recorded and refuses a property number that's already in use.
-- Maintenance logging. Start a log from a device's page, work through its checklist on a phone or computer (large, coloured pass/fail and yes/no buttons that clearly show your answer, plus readings and notes), record the actions taken and the condition afterwards, and save it as a draft or complete it. Completing a log sets the device's next due date from the checklist's frequency. Completed logs can't be changed.
+- Maintenance logging. Start a log from a device's page, work through its checklist on a phone or computer (large, coloured pass/fail and yes/no buttons that clearly show your answer, plus readings and notes), record the actions taken and the condition afterwards, and save it to finish later or complete it. Completing a log sets the device's next due date. Completed logs can't be changed.
 - Equipment that exists only on paper is now sent to the inventory system for registration automatically (every 15 minutes). The device page shows its progress and, if the inventory system rejects it, the reason and a Resubmit button. Once the inventory system finalizes the record, the device gets its property number and keeps its maintenance history.
 - The Devices, Equipment types, IMS item mapping and Checklists lists can be sorted. Click a column header, or use the Sort by menu on phones. Blank values always go last.
 
@@ -29,6 +37,11 @@
 
 ### Changed
 
+- Due dates now stay on their original schedule, whether equipment is serviced early or late. For example, equipment serviced every year and due in June 2027 is next due in June 2028, even if it was serviced in January 2027.
+- Equipment can have only one unfinished maintenance at a time, and everyone can see who has it.
+- Equipment that still needs repair can't be marked as completed. Save the maintenance as pending until the repair is done.
+- "Draft" is now "In progress", and "Save draft" is now "Save progress".
+- The "Due or overdue" filter on the Devices page no longer includes read-only equipment.
 - The finish time of a maintenance log starts empty. Leave it blank to use the time you complete the log.
 - Updated ten of the PHP packages PMSS is built on, which fixes their known security issues.
 - PMSS no longer shows when data was last updated from the inventory system, on the Devices and IMS item mapping pages or on a device's page.

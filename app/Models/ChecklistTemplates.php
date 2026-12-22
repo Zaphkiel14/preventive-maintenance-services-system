@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\MaintenanceFrequency;
+use App\Services\MaintenanceSchedule;
 use Database\Factories\ChecklistTemplatesFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -105,6 +106,16 @@ class ChecklistTemplates extends Model
 
             $this->update(['is_active' => true]);
         });
+
+        app(MaintenanceSchedule::class)->refreshType($this->equipment_type_id);
+    }
+
+    /** Take this template out of use. */
+    public function deactivate(): void
+    {
+        $this->update(['is_active' => false]);
+
+        app(MaintenanceSchedule::class)->refreshType($this->equipment_type_id);
     }
 
     /**

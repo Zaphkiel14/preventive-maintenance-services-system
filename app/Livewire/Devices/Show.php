@@ -3,16 +3,17 @@
 namespace App\Livewire\Devices;
 
 use App\Enums\MaintenanceBlocker;
+use App\Enums\MaintenanceLogStatus;
 use App\Models\Devices;
 use App\Models\EquipmentTypes;
 use App\Models\MaintenanceLogs;
 use App\Models\RegistrationRequests;
+use App\Services\MaintenanceSchedule;
 use App\Services\RegistrationOutbox;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -63,8 +64,9 @@ class Show extends Component
     {
         return $this->device()->maintenanceLogs()
             ->with(['performer', 'checklistTemplate'])
-            ->orderByRaw('performed_at is null desc')
-            ->orderByDesc('performed_at')
+            // Unfinished work first; a cancelled log has no finish time, so it sits at the day it was called off.
+            ->orderByRaw('case when status in (?, ?) then 0 else 1 end', [MaintenanceLogStatus::Draft->value, MaintenanceLogStatus::Pending->value])
+            ->orderByRaw('coalesce(performed_at, cancelled_at) desc')
             ->orderByDesc('id')
             ->paginate(10, pageName: 'history');
     }
@@ -117,11 +119,11 @@ esolved_at,
         return $this->device()->maintenanceBlocker();
     }
 
-    /** The signed-in user's unfinished log for this device, to offer Resume (links to maintenance-logs.edit). */
+    /** The unfinished maintenance on this device, whoever's it is (in progress or pending), with performer. */
     #[Computed]
-    public function draftLog(): ?MaintenanceLogs
+    public function openLog(): ?MaintenanceLogs
     {
-        return MaintenanceLogs::query()->draft()->where('device_id', $this->deviceId)->where('performed_by', Auth::id())->first();
+        return MaintenanceLogs::query()->open()->with('performer')->where('device_id', $this->deviceId)->latest('id')->first();
     }
 
     /**
@@ -143,6 +145,7 @@ esolved_at,
         ]);
 
         $this->device()->update(['equipment_type_id' => $validated['overrideTypeId']]);
+        $this->refreshDueDate();
 
         $this->refreshDevice();
         Flux::toast(variant: 'success', text: __('Equipment type set for this device.'));
@@ -152,15 +155,21 @@ esolved_at,
     public function clearTypeOverride(): void
     {
         $this->device()->update(['equipment_type_id' => null]);
+        $this->refreshDueDate();
         $this->overrideTypeId = null;
 
         $this->refreshDevice();
         Flux::toast(variant: 'success', text: __('Equipment type override removed.'));
     }
 
+    private function refreshDueDate(): void
+    {
+        app(MaintenanceSchedule::class)->refreshUnserviced(Devices::query()->whereKey($this->deviceId));
+    }
+
     private function refreshDevice(): void
     {
-        unset($this->device, $this->resolvedType, $this->canLog, $this->logBlocker, $this->canResubmit);
+        unset($this->device, $this->resolvedType, $this->canLog, $this->logBlocker, $this->canResubmit, $this->openLog);
     }
 
     public function render(): View

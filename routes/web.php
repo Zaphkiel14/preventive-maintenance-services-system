@@ -7,6 +7,7 @@ use App\Livewire\Devices;
 use App\Livewire\DocumentSettings;
 use App\Livewire\EquipmentTypes;
 use App\Livewire\ImsItemMappings;
+use App\Livewire\Maintenance;
 use App\Livewire\MaintenanceLogs;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +19,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::name('devices.')->group(function () {
         Route::livewire('devices', Devices\Index::class)->name('index');
         Route::livewire('devices/{device}', Devices\Show::class)->name('show');
+    });
+
+    Route::name('maintenance.')->group(function () {
+        Route::livewire('maintenance', Maintenance\Index::class)->name('index');
     });
 
     Route::name('maintenance-logs.')->group(function () {

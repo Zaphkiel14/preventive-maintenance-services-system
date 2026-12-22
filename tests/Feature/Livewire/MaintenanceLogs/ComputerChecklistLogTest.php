@@ -42,10 +42,8 @@ it('prefills computer name and specification from the last completed log of the 
     $this->travelTo('2026-04-10 08:00:00');
     $finish('PC-NEW', 'i5 / 8GB');
 
-    // Someone else's unfinished draft and another device must not be the source.
+    // Another device must not be the source.
     $this->travelTo('2026-05-10 08:00:00');
-    $draft = startDraft(User::factory()->create(), $device);
-    $draft->fields()->where('label', 'COMPUTER NAME')->update(['value' => 'PC-DRAFT']);
 
     $log = startDraft($user, $device);
     $other = startDraft($user, Devices::factory()->mapped($device->itemTypeMapping->equipmentType)->create());

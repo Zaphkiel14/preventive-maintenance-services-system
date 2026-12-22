@@ -6,6 +6,7 @@ use App\Enums\MaintenanceFrequency;
 use App\Models\ChecklistTemplates;
 use App\Models\DocumentTemplates;
 use App\Models\EquipmentTypes;
+use App\Services\MaintenanceSchedule;
 use Closure;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
@@ -97,6 +98,8 @@ class ChecklistTemplateForm extends Form
         }
 
         $template->update(Arr::except($validated, 'equipment_type_id'));
+
+        app(MaintenanceSchedule::class)->refreshType($template->equipment_type_id);
 
         return $template;
     }

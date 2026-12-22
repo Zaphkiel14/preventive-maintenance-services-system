@@ -12,6 +12,7 @@ use App\Models\ImsItemTypeMappings;
 use App\Models\MaintenanceLogItems;
 use App\Models\MaintenanceLogs;
 use App\Models\User;
+use App\Services\MaintenanceSchedule;
 use Illuminate\Database\Seeder;
 
 /**
@@ -148,6 +149,7 @@ class DemoDataSeeder extends Seeder
                 'condition_after' => DeviceCondition::Serviceable,
                 'next_due_on' => $device->next_maintenance_due_on,
             ]);
+            $device->update(['maintenance_cycle_started_on' => $performedAt->toDateString()]);
 
             foreach ($template->fields as $field) {
                 $log->fields()->create([
@@ -182,5 +184,7 @@ class DemoDataSeeder extends Seeder
                 ]);
             }
         }
+
+        app(MaintenanceSchedule::class)->refreshUnserviced(Devices::query()->whereNull('next_maintenance_due_on'));
     }
 }

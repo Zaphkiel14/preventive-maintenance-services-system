@@ -97,7 +97,7 @@ it('completes the log and sets the next due date from the checklist frequency', 
     Livewire::test(Edit::class, ['log' => $log])
         ->set("form.answers.{$ids['Fans clean']}.response", ChecklistAnswer::Fail->value)
         ->set("form.answers.{$ids['CPU temperature']}.response", '62')
-        ->set('form.condition_after', DeviceCondition::NeedsRepair->value)
+        ->set('form.condition_after', DeviceCondition::Serviceable->value)
         ->set('form.started_at', '2026-12-10T09:00')
         ->set('form.performed_at', '2026-12-10T09:30')
         ->call('addAction')
@@ -108,7 +108,7 @@ it('completes the log and sets the next due date from the checklist frequency', 
 
     $log->refresh();
     expect($log->status)->toBe(MaintenanceLogStatus::Completed)
-        ->and($log->condition_after)->toBe(DeviceCondition::NeedsRepair)
+        ->and($log->condition_after)->toBe(DeviceCondition::Serviceable)
         ->and($log->next_due_on->toDateString())->toBe('2027-06-10')
         ->and($device->fresh()->next_maintenance_due_on->toDateString())->toBe('2027-06-10')
         ->and($log->items()->where('label', 'Fans clean')->value('is_passed'))->toBeFalsy()

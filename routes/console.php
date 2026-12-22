@@ -23,6 +23,9 @@ Schedule::command('pmss:sync-ims')->everyFiveMinutes()->when(fn (): bool => app(
 // Once a night pull every unit: IMS does not flag units whose item moved into or out of the ICT category as changed.
 Schedule::command('pmss:sync-ims --full')->dailyAt('01:40')->withoutOverlapping();
 
+// Equipment that was never serviced is due one interval after it was recorded.
+Schedule::command('pmss:refresh-due-dates')->dailyAt('02:00')->withoutOverlapping();
+
 // Send IMS registration requests for equipment that is not in IMS yet, 15 minutes after the last send (IMS can also
 // ask for one through the API). Checking the sent ones keeps its own timer, so those calls never postpone it.
 Schedule::command('pmss:registrations --send')->everyFiveMinutes()->when(fn (): bool => app(RegistrationOutbox::class)->isSendDue())->withoutOverlapping();

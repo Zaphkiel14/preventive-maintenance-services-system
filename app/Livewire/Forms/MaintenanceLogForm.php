@@ -8,23 +8,26 @@ use App\Enums\ChecklistResponseType;
 use App\Enums\DeviceCondition;
 use App\Enums\MaintenanceActionType;
 use App\Enums\MaintenanceBlocker;
-use App\Enums\MaintenanceFrequency;
+use App\Enums\MaintenanceKind;
 use App\Enums\MaintenanceLogStatus;
 use App\Models\ChecklistTemplates;
 use App\Models\Devices;
 use App\Models\MaintenanceLogItems;
 use App\Models\MaintenanceLogs;
+use App\Services\MaintenanceSchedule;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Form;
 
 /**
- * Starts, saves and completes a maintenance log. Only the performer can change a draft, and a completed log is
- * never changed again. Errors that belong to no field use the key `form.blocked`.
+ * Starts, saves, sets aside, takes over, cancels and completes a maintenance log. A device has one unfinished log at most. Only
+ * its performer can change it, and a completed or cancelled log is never changed again. Errors that belong to no field use the key
+ * `form.blocked`.
  */
 class MaintenanceLogForm extends Form
 {
@@ -33,6 +36,18 @@ class MaintenanceLogForm extends Form
 
     #[Locked]
     public ?int $logId = null;
+
+    /** A MaintenanceKind value, used when starting; empty for the default. */
+    public string $kind = '';
+
+    /** The completed log a follow-up is opened from; the latest completed one when null. */
+    public ?int $follow_up_of_id = null;
+
+    /** Why the maintenance is set aside. */
+    public string $pending_reason = '';
+
+    /** Why an administrator calls the maintenance off. */
+    public string $cancelled_reason = '';
 
     /**
      * Date and time finished, local, as <x-datetime-picker> sends it (Y-m-d\TH:i). Left empty, it becomes the moment the
@@ -77,6 +92,12 @@ class MaintenanceLogForm extends Form
      */
     public array $actions = [];
 
+    /** @return array<string, string> */
+    public function validationAttributes(): array
+    {
+        return ['pending_reason' => __('reason'), 'cancelled_reason' => __('reason')];
+    }
+
     public function initialize(Devices $device): void
     {
         $this->reset();
@@ -92,6 +113,7 @@ class MaintenanceLogForm extends Form
         $this->performed_at = $log->performed_at?->format('Y-m-d\TH:i') ?? '';
         $this->condition_after = $log->condition_after->value ?? '';
         $this->remarks = $log->remarks ?? '';
+        $this->pending_reason = $log->pending_reason ?? '';
         $this->started_at = ($log->started_at ?? $log->created_at ?? now())->format('Y-m-d\TH:i');
         $this->conducted_by_position = $log->conducted_by_position ?? auth()->user()->position ?? '';
         $this->verified_by_name = $log->verified_by_name ?? '';
@@ -130,8 +152,9 @@ class MaintenanceLogForm extends Form
     }
 
     /**
-     * Without a log yet: start one (a Draft on the device's active checklist, performed by the signed-in user), or
-     * resume that user's existing draft for the device. With a log: save the draft as it stands, leniently.
+     * Without a log yet: start one on the device's active checklist, performed by the signed-in user, or resume that
+     * user's unfinished log for the device. With a log: save it as it stands, leniently; the status stays, and a pending
+     * one still needs its reason.
      */
     public function store(): MaintenanceLogs
     {
@@ -140,25 +163,110 @@ class MaintenanceLogForm extends Form
         }
 
         $log = $this->editableLog();
-        $this->validate($this->rulesFor($log, strict: false));
+        $this->validate($this->rulesFor($log, strict: false) + $this->pendingReasonRules(required: $log->status === MaintenanceLogStatus::Pending));
 
-        DB::transaction(fn () => $this->persist($log));
+        return DB::transaction(function (): MaintenanceLogs {
+            $log = $this->editableLog(lock: true);
+            $this->persist($log);
 
-        return $log->refresh();
+            // Kept on a log still in progress too, so a reason typed before "Save progress" isn't lost.
+            $log->update(['pending_reason' => $this->nullable($this->pending_reason)]);
+
+            return $log->refresh();
+        });
+    }
+
+    /** Save what is filled in, leniently, and set the log aside with a reason. */
+    public function markPending(): MaintenanceLogs
+    {
+        $log = $this->editableLog();
+        $this->validate($this->rulesFor($log, strict: false) + $this->pendingReasonRules(required: true));
+
+        return DB::transaction(function (): MaintenanceLogs {
+            $log = $this->editableLog(lock: true);
+            $this->persist($log);
+            $log->update([
+                'status' => MaintenanceLogStatus::Pending,
+                'pending_reason' => trim($this->pending_reason),
+                // Saving it as pending again keeps the day it first stalled.
+                'pending_at' => $log->status === MaintenanceLogStatus::Pending ? $log->pending_at : now(),
+            ]);
+
+            return $log->refresh();
+        });
+    }
+
+    /** Anyone may take over a pending log; only an admin one still in progress. */
+    public function canTakeOver(MaintenanceLogs $log): bool
+    {
+        return $log->performed_by !== auth()->id() && match ($log->status) {
+            MaintenanceLogStatus::Pending => true,
+            MaintenanceLogStatus::Draft => Gate::allows('manage-maintenance-setup'),
+            MaintenanceLogStatus::Completed, MaintenanceLogStatus::Cancelled => false,
+        };
+    }
+
+    /** Make the signed-in user the performer of an unfinished log. */
+    public function takeOver(int $logId): MaintenanceLogs
+    {
+        return DB::transaction(function () use ($logId): MaintenanceLogs {
+            $log = MaintenanceLogs::query()->lockForUpdate()->findOrFail($logId);
+
+            abort_unless($this->canTakeOver($log), 403);
+
+            // The position belongs to the previous performer; the edit page fills in the new one's.
+            $log->update(['performed_by' => auth()->id(), 'conducted_by_position' => null]);
+
+            return $log;
+        });
+    }
+
+    /** Only an administrator may cancel, and only pending work. */
+    public function canCancel(MaintenanceLogs $log): bool
+    {
+        return $log->status === MaintenanceLogStatus::Pending && Gate::allows('manage-maintenance-setup');
+    }
+
+    /**
+     * Call off pending work, for example on a unit since returned or disposed of. It keeps its answers, reason and
+     * performer and never touches the schedule, so it works even when the device can no longer be serviced.
+     */
+    public function cancel(int $logId): MaintenanceLogs
+    {
+        abort_unless($this->canCancel(MaintenanceLogs::query()->findOrFail($logId)), 403);
+
+        $this->cancelled_reason = trim($this->cancelled_reason);
+        $this->validate(['cancelled_reason' => ['required', 'string', 'max:1000']]);
+
+        return DB::transaction(function () use ($logId): MaintenanceLogs {
+            $log = MaintenanceLogs::query()->lockForUpdate()->findOrFail($logId);
+
+            abort_unless($this->canCancel($log), 403);
+
+            $log->update([
+                'status' => MaintenanceLogStatus::Cancelled,
+                'cancelled_reason' => $this->cancelled_reason,
+                'cancelled_at' => now(),
+                'cancelled_by' => auth()->id(),
+            ]);
+
+            return $log;
+        });
     }
 
     /**
      * Finish the log: every required answer, the condition after and the start time are needed; an empty finish time
-     * becomes now. Sets the status, the next due date from the checklist's frequency, and the device's next maintenance date, in one transaction.
+     * becomes now. Sets the status, and moves the device's due date as MaintenanceSchedule decides, in one transaction.
      */
     public function complete(): MaintenanceLogs
     {
         $log = $this->editableLog();
         $this->validate($this->rulesFor($log, strict: true));
 
-        return DB::transaction(function (): MaintenanceLogs {
+        return DB::transaction(function () use ($log): MaintenanceLogs {
+            // The device first, as when starting, so the two can't deadlock.
+            $device = Devices::query()->lockForUpdate()->findOrFail($log->device_id);
             $log = $this->editableLog(lock: true);
-            $device = Devices::query()->findOrFail($log->device_id);
 
             if (! $device->isLoggable()) {
                 throw ValidationException::withMessages(['form.blocked' => __('Maintenance can no longer be logged on this equipment.')]);
@@ -168,22 +276,14 @@ class MaintenanceLogForm extends Form
 
             // To the minute, like the start time, so a log finished in the minute it started is not "before" it.
             $performedAt = $this->performed_at === '' ? CarbonImmutable::now()->startOfMinute() : CarbonImmutable::parse($this->performed_at);
-            $frequency = $log->checklistTemplate->frequency ?? $device->resolvedEquipmentType()->default_frequency ?? MaintenanceFrequency::Quarterly;
-            $nextDue = $frequency->addTo($performedAt)->toDateString();
+            $nextDue = app(MaintenanceSchedule::class)->recordCompletion($device, $log->kind, $performedAt);
 
             $log->update([
                 'status' => MaintenanceLogStatus::Completed,
                 'performed_at' => $performedAt,
-                'next_due_on' => $nextDue,
+                'next_due_on' => $nextDue?->toDateString(),
                 'conducted_by_name' => $log->performer->name,
             ]);
-
-            // A log entered late must not pull the due date back past a more recent completed one.
-            $hasLaterLog = MaintenanceLogs::query()->completed()->where('device_id', $device->id)->where('performed_at', '>', $performedAt)->exists();
-
-            if (! $hasLaterLog) {
-                $device->update(['next_maintenance_due_on' => $nextDue]);
-            }
 
             return $log->refresh();
         });
@@ -191,28 +291,42 @@ class MaintenanceLogForm extends Form
 
     private function start(): MaintenanceLogs
     {
-        $device = Devices::query()->findOrFail($this->deviceId);
+        return DB::transaction(function (): MaintenanceLogs {
+            // The lock makes "one unfinished log per device" hold when two people start at once.
+            $device = Devices::query()->lockForUpdate()->findOrFail($this->deviceId);
+            $open = $device->maintenanceLogs()->open()->with('performer')->first();
 
-        $existing = MaintenanceLogs::query()->draft()->where('device_id', $device->id)->where('performed_by', auth()->id())->first();
+            if ($open !== null) {
+                if ($open->performed_by === auth()->id()) {
+                    return $open;
+                }
 
-        if ($existing !== null) {
-            return $existing;
-        }
+                throw ValidationException::withMessages(['form.blocked' => __(':name already has maintenance :number open for this equipment.', ['name' => $open->performer->name, 'number' => $open->number])]);
+            }
 
-        $blocker = $device->maintenanceBlocker();
-        $template = $device->activeChecklist();
+            $blocker = $device->maintenanceBlocker();
+            $template = $device->activeChecklist();
 
-        if ($blocker !== null || $template === null) {
-            throw ValidationException::withMessages(['form.blocked' => ($blocker ?? MaintenanceBlocker::NoChecklist)->label()]);
-        }
+            if ($blocker !== null || $template === null) {
+                throw ValidationException::withMessages(['form.blocked' => ($blocker ?? MaintenanceBlocker::NoChecklist)->label()]);
+            }
 
-        return DB::transaction(function () use ($device, $template): MaintenanceLogs {
+            $schedule = app(MaintenanceSchedule::class);
+            $kind = $this->kind === '' ? $schedule->defaultKind($device) : MaintenanceKind::tryFrom($this->kind);
+
+            if ($kind === null || ! in_array($kind, $schedule->allowedKinds($device), true)) {
+                throw ValidationException::withMessages(['form.kind' => __('That kind of maintenance cannot be started on this equipment now.')]);
+            }
+
             $log = MaintenanceLogs::query()->create([
                 'device_id' => $device->id,
                 'checklist_template_id' => $template->id,
                 'performed_by' => auth()->id(),
                 'started_at' => now(),
                 'status' => MaintenanceLogStatus::Draft,
+                'kind' => $kind,
+                'scheduled_on' => $kind === MaintenanceKind::Scheduled ? $device->next_maintenance_due_on : null,
+                'follow_up_of_id' => $kind === MaintenanceKind::FollowUp ? $this->followUpTarget($device) : null,
             ]);
 
             $this->copyFields($template, $device, $log);
@@ -227,6 +341,18 @@ class MaintenanceLogForm extends Form
 
             return $log;
         });
+    }
+
+    /** The completed log of this device that the follow-up continues. */
+    private function followUpTarget(Devices $device): ?int
+    {
+        $completed = $device->maintenanceLogs()->completed();
+
+        if ($this->follow_up_of_id !== null) {
+            return $completed->whereKey($this->follow_up_of_id)->firstOrFail()->id;
+        }
+
+        return $completed->latest('performed_at')->latest('id')->first()?->id;
     }
 
     /** Copy the checklist's header fields onto a new log, prefilled from the device and its last completed log. */
@@ -253,7 +379,13 @@ class MaintenanceLogForm extends Form
         }
     }
 
-    /** The log being edited, only if the signed-in user owns it and it is still a draft. */
+    /** @return array<string, list<string>> */
+    private function pendingReasonRules(bool $required): array
+    {
+        return ['pending_reason' => [$required ? 'required' : 'nullable', 'string', 'max:1000']];
+    }
+
+    /** The log being edited, only if the signed-in user owns it and it is unfinished. */
     private function editableLog(bool $lock = false): MaintenanceLogs
     {
         $query = MaintenanceLogs::query()->with(['items.checklistTemplateItem', 'fields', 'checklistTemplate', 'performer']);
@@ -262,8 +394,10 @@ class MaintenanceLogForm extends Form
 
         abort_unless($log->performed_by === auth()->id(), 403);
 
-        if ($log->status === MaintenanceLogStatus::Completed) {
-            throw ValidationException::withMessages(['form.blocked' => __('This log is completed and can no longer be changed.')]);
+        if (! $log->status->isOpen()) {
+            throw ValidationException::withMessages(['form.blocked' => $log->status === MaintenanceLogStatus::Cancelled
+                ? __('This maintenance was cancelled and can no longer be changed.')
+                : __('This log is completed and can no longer be changed.')]);
         }
 
         return $log;
@@ -282,7 +416,7 @@ class MaintenanceLogForm extends Form
             'conducted_by_position' => ['nullable', 'string', 'max:255'],
             'verified_by_name' => ['nullable', 'string', 'max:255'],
             'verified_by_position' => ['nullable', 'string', 'max:255'],
-            'condition_after' => [$presence, Rule::enum(DeviceCondition::class)],
+            'condition_after' => [$presence, Rule::enum(DeviceCondition::class), ...($strict ? [$this->notAwaitingRepair()] : [])],
             'remarks' => ['nullable', 'string', 'max:2000'],
         ];
 
@@ -308,6 +442,16 @@ class MaintenanceLogForm extends Form
         }
 
         return $rules;
+    }
+
+    /** Equipment that still needs repair isn't finished; the log waits as pending. */
+    private function notAwaitingRepair(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if ($value === DeviceCondition::NeedsRepair->value) {
+                $fail(__('Equipment that still needs repair can\'t be completed. Save it as pending instead.'));
+            }
+        };
     }
 
     /** The finish time may not be earlier than the start time. */

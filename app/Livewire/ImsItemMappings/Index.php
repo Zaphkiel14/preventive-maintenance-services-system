@@ -6,6 +6,7 @@ use App\Livewire\Concerns\SortsTable;
 use App\Models\Devices;
 use App\Models\ImsItemTypeMappings;
 use App\Services\ImsClient;
+use App\Services\MaintenanceSchedule;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Client\ConnectionException;
@@ -155,6 +156,7 @@ class Index extends Component
     {
         Gate::authorize('manage-maintenance-setup');
         ImsItemTypeMappings::query()->where('ims_inventory_item_id', $imsInventoryItemId)->delete();
+        app(MaintenanceSchedule::class)->refreshUnserviced(Devices::query()->where('ims_inventory_item_id', $imsInventoryItemId));
 
         unset($this->rows, $this->unmappedCount);
         Flux::toast(variant: 'success', text: __('Mapping removed.'));

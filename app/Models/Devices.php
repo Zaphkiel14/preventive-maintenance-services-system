@@ -44,6 +44,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $date_acquired
  * @property RegistrationStatus $registration_status
  * @property Carbon|null $next_maintenance_due_on
+ * @property Carbon|null $maintenance_cycle_started_on
  * @property Carbon|null $ims_updated_at
  * @property Carbon|null $last_synced_at
  * @property Carbon|null $created_at
@@ -51,13 +52,15 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $deleted_at
  * @property-read EquipmentTypes|null $equipmentType
  * @property-read ImsItemTypeMappings|null $itemTypeMapping
+ * @property-read MaintenanceLogs|null $openLog
+ * @property-read MaintenanceLogs|null $latestCompletedLog
  */
 #[Fillable([
     'source', 'ims_property_line_id', 'ims_inventory_item_id', 'ims_document_id', 'ims_document_number',
     'ims_document_type', 'ims_document_status', 'property_number', 'legacy_document_no', 'serial_number',
     'brand', 'model', 'description', 'equipment_type_id', 'custodian_name', 'custodian_position', 'location',
     'location_detail', 'date_acquired', 'registration_status', 'next_maintenance_due_on', 'ims_updated_at',
-    'last_synced_at',
+    'last_synced_at', 'maintenance_cycle_started_on',
 ])]
 class Devices extends Model
 {
@@ -92,6 +95,7 @@ class Devices extends Model
             'registration_status' => RegistrationStatus::class,
             'date_acquired' => 'date',
             'next_maintenance_due_on' => 'date',
+            'maintenance_cycle_started_on' => 'date',
             'ims_updated_at' => 'datetime',
             'last_synced_at' => 'datetime',
         ];
@@ -142,6 +146,22 @@ class Devices extends Model
     public function latestCompletedLog(): HasOne
     {
         return $this->hasOne(MaintenanceLogs::class, 'device_id')->ofMany(['performed_at' => 'max'], fn (Builder $query) => $query->where('status', MaintenanceLogStatus::Completed));
+    }
+
+    /**
+     * The unfinished maintenance (in progress or pending), if any.
+     *
+     * @return HasOne<MaintenanceLogs, $this>
+     */
+    public function openLog(): HasOne
+    {
+        return $this->hasOne(MaintenanceLogs::class, 'device_id')->ofMany(['id' => 'max'], fn (Builder $query) => $query->whereIn('status', [MaintenanceLogStatus::Draft, MaintenanceLogStatus::Pending]));
+    }
+
+    /** No scheduled service has been completed yet. */
+    public function isNeverServiced(): bool
+    {
+        return $this->maintenance_cycle_started_on === null;
     }
 
     /**
@@ -223,14 +243,28 @@ class Devices extends Model
     }
 
     /**
-     * Devices whose next maintenance date is today or earlier.
+     * Devices whose next maintenance date is today or earlier, without the read-only ones.
      *
      * @param  Builder<Devices>  $query
      * @return Builder<Devices>
      */
     public function scopeDue(Builder $query): Builder
     {
-        return $query->whereNotNull('next_maintenance_due_on')->whereDate('next_maintenance_due_on', '<=', now());
+        return $query->whereNotNull('next_maintenance_due_on')->whereDate('next_maintenance_due_on', '<=', now())->serviceable();
+    }
+
+    /**
+     * Everything except the read-only units (see isReadOnly()).
+     *
+     * @param  Builder<Devices>  $query
+     * @return Builder<Devices>
+     */
+    public function scopeServiceable(Builder $query): Builder
+    {
+        return $query->where(function (Builder $query): void {
+            $query->where('source', DeviceSource::Unregistered)
+                ->orWhere('ims_document_status', ImsDocumentStatus::Active);
+        });
     }
 
     /**

@@ -22,7 +22,7 @@ return [
     'details' => [
         'devices.show' => ['parent' => 'devices.index', 'parent_label' => 'Devices', 'label' => 'Device', 'from' => ['device', 'description']],
         'maintenance-logs.create' => ['parent' => 'devices.index', 'parent_label' => 'Devices', 'label' => 'Log maintenance'],
-        'maintenance-logs.edit' => ['parent' => 'devices.index', 'parent_label' => 'Devices', 'label' => 'Maintenance log (draft)'],
+        'maintenance-logs.edit' => ['parent' => 'devices.index', 'parent_label' => 'Devices', 'label' => 'Maintenance'],
         'maintenance-logs.show' => ['parent' => 'devices.index', 'parent_label' => 'Devices', 'label' => 'Maintenance log'],
         'checklist-templates.show' => ['parent' => 'checklist-templates.index', 'parent_label' => 'Checklists', 'label' => 'Checklist', 'from' => ['template', 'name']],
     ],
@@ -33,6 +33,13 @@ return [
             'label' => 'Devices',
             'pages' => [
                 'devices.index' => 'Devices',
+            ],
+        ],
+
+        'work' => [
+            'label' => 'Maintenance',
+            'pages' => [
+                'maintenance.index' => 'Maintenance',
             ],
         ],
 

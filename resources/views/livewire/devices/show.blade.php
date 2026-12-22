@@ -35,8 +35,15 @@
             </div>
         </div>
 
-            @if ($this->draftLog)
-                <flux:button variant="primary" icon="pencil-square" :href="route('maintenance-logs.edit', $this->draftLog)" wire:navigate class="w-full sm:w-auto">{{ __('Resume draft') }}</flux:button>
+            @if ($this->openLog)
+                <div class="flex w-full flex-col gap-1 sm:w-auto sm:items-end">
+                    @if ($this->openLog->performed_by === auth()->id())
+                        <flux:button variant="primary" icon="pencil-square" :href="route('maintenance-logs.edit', $this->openLog)" wire:navigate class="w-full sm:w-auto">{{ __('Continue :number', ['number' => $this->openLog->number]) }}</flux:button>
+                    @else
+                        <flux:button icon="eye" :href="route('maintenance-logs.show', $this->openLog)" wire:navigate class="w-full sm:w-auto">{{ __('View :number', ['number' => $this->openLog->number]) }}</flux:button>
+                        <flux:text size="sm">{{ __(':name has it.', ['name' => $this->openLog->performer?->name ?? __('Someone else')]) }}</flux:text>
+                    @endif
+                </div>
             @elseif ($this->canLog)
                 <flux:button variant="primary" icon="wrench-screwdriver" :href="route('maintenance-logs.create', $device)" wire:navigate class="w-full sm:w-auto">{{ __('Log maintenance') }}</flux:button>
             @endif
@@ -223,6 +230,8 @@
         <flux:table :paginate="$this->logs" class="stack-table transition-opacity"
             wire:loading.delay.class="opacity-60" wire:target="gotoPage,nextPage,previousPage,setPage">
             <flux:table.columns>
+                <flux:table.column>{{ __('Number') }}</flux:table.column>
+                <flux:table.column>{{ __('Kind') }}</flux:table.column>
                 <flux:table.column>{{ __('Date') }}</flux:table.column>
                 <flux:table.column>{{ __('Checklist') }}</flux:table.column>
                 <flux:table.column>{{ __('Status') }}</flux:table.column>
@@ -235,7 +244,9 @@
             <flux:table.rows>
                 @forelse ($this->logs as $log)
                     <flux:table.row :key="$log->id">
-                        <flux:table.cell variant="strong" data-label="{{ __('Date') }}"><flux:link :href="route('maintenance-logs.show', $log)" wire:navigate>{{ $log->performed_at?->format('M j, Y') ?? __('Draft') }}</flux:link></flux:table.cell>
+                        <flux:table.cell variant="strong" data-label="{{ __('Number') }}"><flux:link :href="route('maintenance-logs.show', $log)" wire:navigate class="whitespace-nowrap">{{ $log->number }}</flux:link></flux:table.cell>
+                        <flux:table.cell data-label="{{ __('Kind') }}"><flux:badge size="sm" :color="$log->kind->color()">{{ $log->kind->label() }}</flux:badge></flux:table.cell>
+                        <flux:table.cell data-label="{{ __('Date') }}">{{ $log->performed_at?->format('M j, Y') ?? '—' }}</flux:table.cell>
                         <flux:table.cell data-label="{{ __('Checklist') }}">{{ $log->checklistTemplate?->name ?? '—' }}</flux:table.cell>
                         <flux:table.cell data-label="{{ __('Status') }}"><flux:badge size="sm" :color="$log->status->color()">{{ $log->status->label() }}</flux:badge></flux:table.cell>
                         <flux:table.cell data-label="{{ __('Condition after') }}">
@@ -247,11 +258,11 @@
                         </flux:table.cell>
                         <flux:table.cell data-label="{{ __('Performed by') }}">{{ $log->performer?->name ?? '—' }}</flux:table.cell>
                         <flux:table.cell data-label="{{ __('Next due') }}">{{ $log->next_due_on?->format('M j, Y') ?? '—' }}</flux:table.cell>
-                        <flux:table.cell data-label="{{ __('Remarks') }}">{{ $log->remarks ?: '—' }}</flux:table.cell>
+                        <flux:table.cell data-label="{{ __('Remarks') }}" class="max-w-xs !whitespace-normal">{{ match ($log->status) { \App\Enums\MaintenanceLogStatus::Pending => $log->pending_reason, \App\Enums\MaintenanceLogStatus::Cancelled => $log->cancelled_reason, default => $log->remarks } ?: '—' }}</flux:table.cell>
                     </flux:table.row>
                 @empty
                     <flux:table.row>
-                        <flux:table.cell colspan="7">
+                        <flux:table.cell colspan="9">
                             <div class="flex flex-col items-center justify-center gap-2 py-8 text-center">
                                 <flux:icon name="inbox" variant="outline" class="size-8 text-zinc-400" />
                                 <flux:heading size="sm">{{ __('No maintenance history') }}</flux:heading>

@@ -8,6 +8,7 @@ use App\Livewire\Concerns\ValidatesAdministrativeArea;
 use App\Models\Devices;
 use App\Models\EquipmentTypes;
 use App\Services\AdministrativeAreas\AdministrativeAreaService;
+use App\Services\MaintenanceSchedule;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Form;
@@ -144,7 +145,7 @@ class UnregisteredDeviceForm extends Form
         $areas = app(AdministrativeAreaService::class);
         $area = filled($validated['location_area_id']) ? $areas->find($validated['location_area_id']) : null;
 
-        return Devices::query()->create([
+        $device = Devices::query()->create([
             ...$optional,
             'location' => $area === null ? null : $areas->shortLabel($area),
             'source' => DeviceSource::Unregistered,
@@ -152,6 +153,10 @@ class UnregisteredDeviceForm extends Form
             'equipment_type_id' => $validated['equipment_type_id'],
             'description' => trim($validated['description']),
         ]);
+
+        app(MaintenanceSchedule::class)->refreshUnserviced(Devices::query()->whereKey($device->id));
+
+        return $device->refresh();
     }
 
     /**
