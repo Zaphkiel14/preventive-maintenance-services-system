@@ -54,15 +54,15 @@
     "semantic_hash": ""
   },
   "app/Models/User.php": {
-    "mtime": 1797566726.654755,
-    "seen": 1797566822.2584121,
-    "ast_hash": "575de3504db3957bc1a8e05d78ba8302",
+    "mtime": 1797909762.7821722,
+    "seen": 1797909830.079568,
+    "ast_hash": "d7d2840611b14c3eea4b936920544147",
     "semantic_hash": ""
   },
   "app/Providers/AppServiceProvider.php": {
-    "mtime": 1797907131.0607572,
-    "seen": 1797907140.7988951,
-    "ast_hash": "8b1a838811dceaa1569aa1ecc766aaaf",
+    "mtime": 1797909762.6830401,
+    "seen": 1797909830.0795689,
+    "ast_hash": "2004318beac2cca56b605b39164cddfc",
     "semantic_hash": ""
   },
   "app/Providers/FortifyServiceProvider.php": {
@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "bootstrap/app.php": {
-    "mtime": 1796735388.0,
-    "seen": 1797490900.1920319,
-    "ast_hash": "d649649bd49673a6cc6b98c428f51e3a",
+    "mtime": 1797910024.6702254,
+    "seen": 1797910067.1639266,
+    "ast_hash": "08d7cee166253e0e0564487eb9a9ae1b",
     "semantic_hash": ""
   },
   "bootstrap/providers.php": {
@@ -462,9 +462,9 @@
     "semantic_hash": ""
   },
   "routes/console.php": {
-    "mtime": 1797909116.7398717,
-    "seen": 1797909165.3199215,
-    "ast_hash": "263c233e12ccda26701d99d3ca1f21de",
+    "mtime": 1797909762.949243,
+    "seen": 1797909830.0797257,
+    "ast_hash": "4bd10579f6ec4921f628a1ea4bea3b7c",
     "semantic_hash": ""
   },
   "routes/settings.php": {
@@ -522,9 +522,9 @@
     "semantic_hash": ""
   },
   "tests/Pest.php": {
-    "mtime": 1797909235.2184982,
-    "seen": 1797909285.3404653,
-    "ast_hash": "77c7c3d3a1e9cd386d21ca2ebf82b2d2",
+    "mtime": 1797909952.817312,
+    "seen": 1797910067.1642535,
+    "ast_hash": "4671145d381623c20a066f3e14ddbb7b",
     "semantic_hash": ""
   },
   "tests/TestCase.php": {
@@ -546,9 +546,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1797909294.6536663,
-    "seen": 1797909296.3152905,
-    "ast_hash": "2c1a6876b223c006baf74fd74159d2fe",
+    "mtime": 1797910148.4921033,
+    "seen": 1797910151.436449,
+    "ast_hash": "06b1b8b19e652b7b7b069d6ba1118f31",
     "semantic_hash": ""
   },
   "ONBOARDING.md": {
@@ -1338,9 +1338,9 @@
     "semantic_hash": ""
   },
   "app/Console/Commands/RegistrationsCommand.php": {
-    "mtime": 1797566467.4150188,
-    "seen": 1797566471.0553687,
-    "ast_hash": "f9fe009a5d6a5d7b61c1d3cefbdae3bf",
+    "mtime": 1797909762.9212315,
+    "seen": 1797909830.0794997,
+    "ast_hash": "ee1f50dfa490476996edb88454ecd1ab",
     "semantic_hash": ""
   },
   "app/Jobs/SubmitRegistrationRequest.php": {
@@ -1350,9 +1350,9 @@
     "semantic_hash": ""
   },
   "app/Services/RegistrationOutbox.php": {
-    "mtime": 1797907275.1846764,
-    "seen": 1797907300.821146,
-    "ast_hash": "d3a97de9d361e1995d19bd0faf76fb50",
+    "mtime": 1797909762.9120896,
+    "seen": 1797909830.079578,
+    "ast_hash": "d6243530ad1552c923c26c01652ce77d",
     "semantic_hash": ""
   },
   "database/migrations/2026_12_18_040008_add_external_ref_and_reason_to_registration_requests_table.php": {
@@ -1476,9 +1476,69 @@
     "semantic_hash": ""
   },
   "tests/Feature/Services/ImsSyncTimerTest.php": {
-    "mtime": 1797909235.3117085,
-    "seen": 1797909285.3404598,
-    "ast_hash": "766092e65737971720012617d5c3ee95",
+    "mtime": 1797909952.8116014,
+    "seen": 1797910067.164244,
+    "ast_hash": "363549a500bc73b81aee247daecbb78c",
+    "semantic_hash": ""
+  },
+  "app/Console/Commands/IssueApiToken.php": {
+    "mtime": 1797909762.7309785,
+    "seen": 1797909830.079497,
+    "ast_hash": "21c36c99ef9c30e74cbf13aa576f9263",
+    "semantic_hash": ""
+  },
+  "app/Console/Commands/RevokeApiToken.php": {
+    "mtime": 1797909762.7379441,
+    "seen": 1797909830.0795012,
+    "ast_hash": "6be5c5cfb10fa1c9616329c5c4c7d8c5",
+    "semantic_hash": ""
+  },
+  "app/Enums/ApiAbility.php": {
+    "mtime": 1797909762.412067,
+    "seen": 1797909830.0795035,
+    "ast_hash": "a4c9bb4f02163ac91be14beb7cc567f9",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Api/V1/SendRegistrationRequestsController.php": {
+    "mtime": 1797909762.4270074,
+    "seen": 1797909830.07952,
+    "ast_hash": "8cec445c4c9cb122e7079a1bf947a8ae",
+    "semantic_hash": ""
+  },
+  "app/Http/Middleware/LimitFailedApiAuthentication.php": {
+    "mtime": 1797909762.438129,
+    "seen": 1797909830.0795221,
+    "ast_hash": "d3f53ad1f31129b41d8a102881d1750a",
+    "semantic_hash": ""
+  },
+  "config/sanctum.php": {
+    "mtime": 1797909835.1613102,
+    "seen": 1797909888.352561,
+    "ast_hash": "f182cc484740bfb293787398bea0825c",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_12_22_112251_create_personal_access_tokens_table.php": {
+    "mtime": 1797909771.0599284,
+    "seen": 1797909830.0796287,
+    "ast_hash": "eb77af89d184f92ec893eff344c34999",
+    "semantic_hash": ""
+  },
+  "routes/api.php": {
+    "mtime": 1797909762.413609,
+    "seen": 1797909830.0797246,
+    "ast_hash": "7d99d9493010eb67cf2e10e6712134f0",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Api/SendRegistrationRequestsTest.php": {
+    "mtime": 1797910006.2852998,
+    "seen": 1797910067.164196,
+    "ast_hash": "26fa350e50139eaa295b256c47b09e01",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Security/RegistrationSendApiTest.php": {
+    "mtime": 1797909952.9890182,
+    "seen": 1797910067.1642346,
+    "ast_hash": "58d2d8895cefa402f46180c442bc3b24",
     "semantic_hash": ""
   },
   "package-lock.json": {

@@ -8,10 +8,15 @@ use App\Jobs\SubmitRegistrationRequest;
 use App\Models\Devices;
 use App\Models\MaintenanceLogs;
 use App\Models\RegistrationRequests;
+use Carbon\CarbonImmutable;
+use Illuminate\Bus\UniqueLock;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
+use Throwable;
 
 /**
  * Sends registration requests for unregistered devices to IMS and follows them until IMS links or rejects them.
@@ -19,11 +24,19 @@ use RuntimeException;
  */
 class RegistrationOutbox
 {
+    /** When pending requests were last queued for sending (Unix time). */
+    private const LAST_SENT_CACHE_KEY = 'registrations.last-sent-at';
+
+    private const SEND_EVERY_MINUTES = 15;
+
     public function __construct(private readonly ImsClient $ims) {}
 
     /**
      * Queue the submit job for every pending unregistered device that has a resolved type and nothing in flight:
      * no request yet, or an unsent one. A failed or rejected request waits for a person (see resubmit()).
+     * Restarts the 15-minute wait before the next scheduled send.
+     *
+     * @return int The jobs added to the queue. A device whose job is already waiting to retry is not counted.
      */
     public function dispatchPending(): int
     {
@@ -31,6 +44,7 @@ class RegistrationOutbox
             return 0;
         }
 
+        $startedAt = CarbonImmutable::now();
         $count = 0;
 
         Devices::query()
@@ -41,13 +55,58 @@ class RegistrationOutbox
                 $latest = $device->latestRegistrationRequest;
                 $unsent = $latest === null || $latest->status === RegistrationStatus::Pending;
 
-                if ($unsent && $device->resolvedEquipmentType() !== null) {
-                    SubmitRegistrationRequest::dispatch($device->id);
+                if ($unsent && $device->resolvedEquipmentType() !== null && $this->queueSubmit($device->id)) {
                     $count++;
                 }
             });
 
+        Cache::forever(self::LAST_SENT_CACHE_KEY, $startedAt->getTimestamp());
+
         return $count;
+    }
+
+    public function lastSentAt(): ?CarbonImmutable
+    {
+        $timestamp = Cache::get(self::LAST_SENT_CACHE_KEY);
+
+        return is_numeric($timestamp) ? CarbonImmutable::createFromTimestamp((int) $timestamp, config('app.timezone')) : null;
+    }
+
+    public function nextSendAt(): ?CarbonImmutable
+    {
+        return $this->lastSentAt()?->addMinutes(self::SEND_EVERY_MINUTES);
+    }
+
+    /** Compared by the minute, like the device sync. */
+    public function isSendDue(): bool
+    {
+        $next = $this->nextSendAt();
+
+        return $next === null || CarbonImmutable::now()->startOfMinute()->greaterThanOrEqualTo($next->startOfMinute());
+    }
+
+    /**
+     * Queue one submit job unless one for this device is already waiting. dispatch() would drop that duplicate
+     * without saying so, so the unique lock is taken here to know whether a job was added.
+     */
+    private function queueSubmit(int $deviceId): bool
+    {
+        $job = new SubmitRegistrationRequest($deviceId);
+        $lock = new UniqueLock(Cache::store());
+
+        if (! $lock->acquire($job)) {
+            return false;
+        }
+
+        try {
+            Bus::dispatch($job);
+        } catch (Throwable $exception) {
+            $lock->release($job);
+
+            throw $exception;
+        }
+
+        return true;
     }
 
     /**

@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\ImsDeviceSync;
+use App\Services\RegistrationOutbox;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -22,5 +23,7 @@ Schedule::command('pmss:sync-ims')->everyFiveMinutes()->when(fn (): bool => app(
 // Once a night pull every unit: IMS does not flag units whose item moved into or out of the ICT category as changed.
 Schedule::command('pmss:sync-ims --full')->dailyAt('01:40')->withoutOverlapping();
 
-// Send and follow IMS registration requests for equipment that is not in IMS yet.
-Schedule::command('pmss:registrations')->everyFifteenMinutes()->withoutOverlapping();
+// Send IMS registration requests for equipment that is not in IMS yet, 15 minutes after the last send (IMS can also
+// ask for one through the API). Checking the sent ones keeps its own timer, so those calls never postpone it.
+Schedule::command('pmss:registrations --send')->everyFiveMinutes()->when(fn (): bool => app(RegistrationOutbox::class)->isSendDue())->withoutOverlapping();
+Schedule::command('pmss:registrations --poll')->everyFifteenMinutes()->withoutOverlapping();

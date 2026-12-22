@@ -3,17 +3,8 @@
 use App\Livewire\Devices\RefreshFromIms;
 use App\Models\User;
 use App\Services\ImsDeviceSync;
-use Illuminate\Console\Scheduling\Event;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
-
-/** The scheduled event whose command ends with the given signature. */
-function scheduledEvent(string $command): Event
-{
-    return collect(app(Schedule::class)->events())
-        ->sole(fn (Event $event) => str_ends_with((string) $event->command, $command));
-}
 
 /** Whether the scheduler would start the hourly sync right now: its cron expression and its real filter. */
 function hourlySyncWouldRun(): bool
@@ -101,10 +92,11 @@ it('leaves the timer alone when a run fails, so it is retried', function () {
     expect(hourlySyncWouldRun())->toBeTrue();
 });
 
-it('keeps the nightly full sync and the registration check on their own schedules', function () {
+it('keeps the nightly full sync and the registration work on their own schedules', function () {
     expect(scheduledEvent('pmss:sync-ims')->expression)->toBe('*/5 * * * *')
         ->and(scheduledEvent('pmss:sync-ims --full')->expression)->toBe('40 1 * * *')
-        ->and(scheduledEvent('pmss:registrations')->expression)->toBe('*/15 * * * *');
+        ->and(scheduledEvent('pmss:registrations --send')->expression)->toBe('*/5 * * * *')
+        ->and(scheduledEvent('pmss:registrations --poll')->expression)->toBe('*/15 * * * *');
 });
 
 it('runs the nightly full sync even right after another sync', function () {

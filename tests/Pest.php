@@ -1,5 +1,9 @@
 <?php
 
+use App\Models\Devices;
+use App\Models\EquipmentTypes;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -116,4 +120,19 @@ function fakeImsApi(): stdClass
     ]);
 
     return $api;
+}
+
+/** The scheduled event whose command ends with the given signature. */
+function scheduledEvent(string $command): Event
+{
+    return collect(app(Schedule::class)->events())
+        ->sole(fn (Event $event) => str_ends_with((string) $event->command, $command));
+}
+
+/** A paper-only unit that is ready to be sent to IMS for registration. */
+function deviceWaitingToBeSent(): Devices
+{
+    return Devices::factory()->unregistered()->ofType(EquipmentTypes::factory()->create())->create([
+        'description' => 'PRIVATE-DESCRIPTION', 'serial_number' => null,
+    ]);
 }

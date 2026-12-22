@@ -19,6 +19,7 @@
 - A nightly full sync with the inventory system. Equipment it no longer lists as ICT becomes read-only and is marked "No longer listed". Its maintenance history stays, and it opens up again if the inventory system lists it again.
 
 - Administrators can pull the latest data at any time with "Refresh from IMS" on the Devices and IMS item mapping pages. It updates the equipment, the answers to registration requests and the office list, and the next automatic update then follows about an hour later. Both pages show when the data was last updated and when the next update is due.
+- The inventory system can ask PMSS to send its waiting registration requests straight away, using its own access token that can do nothing else. The next automatic send then follows about 15 minutes later.
 
 ### Changed
 
