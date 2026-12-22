@@ -42,27 +42,46 @@ it('pulls everything, checks sent registrations, reloads the offices and says so
     $gone = Devices::factory()->create(['ims_property_line_id' => 900, 'last_synced_at' => now()->subDay()]);
 
     $component = Livewire::test(RefreshFromIms::class)
-        ->assertSee('Not updated from IMS yet.')
         ->call('refresh')
-        ->assertDispatched('ims-refreshed')
-        ->assertSee('Updated 10:40 AM.');
+        ->assertDispatched('ims-refreshed');
 
     expect(shownToast($component))->toBe(['text' => 'Synced from IMS: 1 new, 0 updated, 1 no longer listed.', 'variant' => 'success'])
-        ->and($gone->fresh()->isReadOnly())->toBeTrue();
+        ->and($gone->fresh()->isReadOnly())->toBeTrue()
+        ->and(app(ImsDeviceSync::class)->lastSyncedAt()?->format('Y-m-d H:i'))->toBe('2026-12-22 10:40');
     Http::assertSent(fn ($request) => str_ends_with($request->url(), '/property-registration-requests/77'));
     Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://areas.test/'));
 });
 
-it('shows when it last updated, without a next update or overdue notice', function (int $hoursSince) {
+it('keeps the sync time to itself on the list, mapping and device pages', function (bool $admin) {
     fakeImsApi();
+    fakeAreaHierarchy();
     app(ImsDeviceSync::class)->run();
-    $this->travel($hoursSince)->hours();
+    expect(app(ImsDeviceSync::class)->lastSyncedAt()?->format('Y-m-d H:i'))->toBe('2026-12-22 10:40');
+    // Days later, so that 22 December could only come from the sync.
+    $this->travel(3)->days();
+    $this->actingAs($admin ? User::factory()->admin()->create() : User::factory()->create());
+    $pages = [route('devices.index'), route('devices.show', Devices::query()->sole())];
 
-    Livewire::test(RefreshFromIms::class)
-        ->assertSee('Updated 10:40 AM.')
-        ->assertDontSee('Next automatic update')
-        ->assertDontSee('overdue');
-})->with(['just updated' => 0, 'long past the next run' => 2]);
+    // The mapping page is for administrators only.
+    if ($admin) {
+        $pages[] = route('ims-item-mappings.index');
+    } else {
+        $this->get(route('ims-item-mappings.index'))->assertForbidden();
+    }
+
+    foreach ($pages as $page) {
+        $this->get($page)->assertOk()
+            ->assertDontSee(['10:40', 'Dec 22', 'December 22', 'days ago'])
+            ->assertDontSee(['Last synced', 'Not updated from IMS', 'Updated 10', 'Next automatic update']);
+    }
+})->with(['administrator' => true, 'ordinary user' => false]);
+
+it('says nothing about never having synced', function () {
+    fakeImsApi();
+    fakeAreaHierarchy();
+
+    Livewire::test(RefreshFromIms::class)->assertDontSee(['Not updated from IMS', 'Updated ']);
+});
 
 it('changes nothing and says so while another sync holds the lock', function () {
     fakeImsApi();

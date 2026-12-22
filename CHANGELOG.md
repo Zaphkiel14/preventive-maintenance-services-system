@@ -24,13 +24,14 @@
 
 - A nightly full sync with the inventory system. Equipment it no longer lists as ICT becomes read-only and is marked "No longer listed". Its maintenance history stays, and it opens up again if the inventory system lists it again.
 
-- Administrators can pull the latest data at any time with "Refresh from IMS" on the Devices and IMS item mapping pages. It updates the equipment, the answers to registration requests and the office list, and the next automatic update then follows about an hour later. Both pages show when the data was last updated.
+- Administrators can pull the latest data at any time with "Refresh from IMS" on the Devices and IMS item mapping pages. It updates the equipment, the answers to registration requests and the office list, and the next automatic update then follows about an hour later.
 - The inventory system can ask PMSS to send its waiting registration requests straight away, using its own access token that can do nothing else. The next automatic send then follows about 15 minutes later.
 
 ### Changed
 
 - The finish time of a maintenance log starts empty. Leave it blank to use the time you complete the log.
 - Updated ten of the PHP packages PMSS is built on, which fixes their known security issues.
+- PMSS no longer shows when data was last updated from the inventory system, on the Devices and IMS item mapping pages or on a device's page.
 - "Sync now" on the IMS item mapping page is replaced by "Refresh from IMS".
 - If an automatic update from the inventory system fails, it is tried again after about five minutes instead of an hour.
 - When you record equipment that isn't in the inventory system, you now pick its location from the official list of offices and units, the same list the inventory system uses. It is still optional, and a room or other detail can be typed separately.

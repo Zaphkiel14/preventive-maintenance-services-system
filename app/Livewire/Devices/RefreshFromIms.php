@@ -6,12 +6,10 @@ use App\Services\AdministrativeAreas\AdministrativeAreaService;
 use App\Services\ImsDeviceSync;
 use App\Services\ImsSyncAlreadyRunning;
 use App\Services\RegistrationOutbox;
-use Carbon\CarbonImmutable;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
-use Livewire\Attributes\Computed;
 use Livewire\Component;
 use Throwable;
 
@@ -23,12 +21,6 @@ class RefreshFromIms extends Component
 {
     /** Refreshes allowed per user per minute: IMS allows 60 requests a minute for the whole token. */
     private const MAX_PER_MINUTE = 3;
-
-    #[Computed]
-    public function lastSyncedAt(): ?CarbonImmutable
-    {
-        return app(ImsDeviceSync::class)->lastSyncedAt();
-    }
 
     /**
      * Pull everything from IMS now. Each part runs even if an earlier one failed, and nothing is thrown to the user.
@@ -89,7 +81,6 @@ class RefreshFromIms extends Component
             return;
         }
 
-        unset($this->lastSyncedAt);
         $this->dispatch('ims-refreshed');
 
         $summary = __('Synced from IMS: :created new, :updated updated, :retired no longer listed.', [

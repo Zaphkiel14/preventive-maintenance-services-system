@@ -89,10 +89,6 @@
                         <dt class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('IMS document') }}</dt>
                         <dd class="mt-0.5 text-zinc-800 dark:text-white">{{ $device->ims_document_number ?: '—' }}@if ($device->ims_document_type) <span class="text-zinc-500">({{ $device->ims_document_type }})</span>@endif</dd>
                     </div>
-                    <div>
-                        <dt class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('Last synced') }}</dt>
-                        <dd class="mt-0.5 text-zinc-800 dark:text-white">{{ $device->last_synced_at?->format('M j, Y g:i A') ?? '—' }}</dd>
-                    </div>
                 @elseif ($device->legacy_document_no)
                     <div>
                         <dt class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('Paper document no.') }}</dt>
