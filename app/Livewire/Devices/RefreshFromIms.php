@@ -30,12 +30,6 @@ class RefreshFromIms extends Component
         return app(ImsDeviceSync::class)->lastSyncedAt();
     }
 
-    #[Computed]
-    public function nextSyncAt(): ?CarbonImmutable
-    {
-        return app(ImsDeviceSync::class)->nextSyncAt();
-    }
-
     /**
      * Pull everything from IMS now. Each part runs even if an earlier one failed, and nothing is thrown to the user.
      * Error details are reported, never shown: they can hold the IMS address.
@@ -95,7 +89,7 @@ class RefreshFromIms extends Component
             return;
         }
 
-        unset($this->lastSyncedAt, $this->nextSyncAt);
+        unset($this->lastSyncedAt);
         $this->dispatch('ims-refreshed');
 
         $summary = __('Synced from IMS: :created new, :updated updated, :retired no longer listed.', [

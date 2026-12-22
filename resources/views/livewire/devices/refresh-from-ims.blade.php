@@ -1,9 +1,7 @@
 @php
     $last = $this->lastSyncedAt;
-    $next = $this->nextSyncAt;
     // Clock times, not "5 minutes ago": the text stays true on a page left open, without polling.
     $when = fn ($time) => $time->isToday() ? $time->format('g:i A') : $time->format('M j, g:i A');
-    $overdue = $next !== null && $next->lt(now()->subMinutes(5));
 @endphp
 
 <div class="flex flex-col items-start gap-1 sm:items-end sm:text-end">
@@ -26,10 +24,5 @@
 
     <flux:text size="sm">
         {{ $last ? __('Updated :time.', ['time' => $when($last)]) : __('Not updated from IMS yet.') }}
-        @if ($overdue)
-            {{ __('The automatic update is overdue.') }}
-        @elseif ($next)
-            {{ __('Next automatic update around :time.', ['time' => $when($next)]) }}
-        @endif
     </flux:text>
 </div>

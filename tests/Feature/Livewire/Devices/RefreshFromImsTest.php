@@ -45,8 +45,7 @@ it('pulls everything, checks sent registrations, reloads the offices and says so
         ->assertSee('Not updated from IMS yet.')
         ->call('refresh')
         ->assertDispatched('ims-refreshed')
-        ->assertSee('Updated 10:40 AM.')
-        ->assertSee('Next automatic update around 11:40 AM.');
+        ->assertSee('Updated 10:40 AM.');
 
     expect(shownToast($component))->toBe(['text' => 'Synced from IMS: 1 new, 0 updated, 1 no longer listed.', 'variant' => 'success'])
         ->and($gone->fresh()->isReadOnly())->toBeTrue();
@@ -54,13 +53,16 @@ it('pulls everything, checks sent registrations, reloads the offices and says so
     Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://areas.test/'));
 });
 
-it('says the automatic update is overdue when the last one is too old', function () {
+it('shows when it last updated, without a next update or overdue notice', function (int $hoursSince) {
     fakeImsApi();
     app(ImsDeviceSync::class)->run();
-    $this->travel(2)->hours();
+    $this->travel($hoursSince)->hours();
 
-    Livewire::test(RefreshFromIms::class)->assertSee('The automatic update is overdue.');
-});
+    Livewire::test(RefreshFromIms::class)
+        ->assertSee('Updated 10:40 AM.')
+        ->assertDontSee('Next automatic update')
+        ->assertDontSee('overdue');
+})->with(['just updated' => 0, 'long past the next run' => 2]);
 
 it('changes nothing and says so while another sync holds the lock', function () {
     fakeImsApi();
