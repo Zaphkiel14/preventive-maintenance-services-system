@@ -61,6 +61,9 @@
 
 ### Fixed
 
+- On phones, the maintenance page's buttons (Previous, Next, Save progress and Complete maintenance) no longer run off the edge of narrow screens, and they stay at the bottom of the screen in older browsers.
+- Messages that pop up after saving now fit on narrow phones and no longer cover the maintenance page's buttons.
+- On smaller laptop and tablet screens, the maintenance page no longer scrolls sideways or cuts off the buttons on the last page.
 - Adding more than one action to a maintenance no longer crashes the page.
 - Dates on a form no longer go blank when the page has been open for a minute or more.
 - When you record equipment that isn't in the inventory system, pressing Escape, using the close button or clicking outside the form now asks before discarding what you entered. Only Cancel did before.

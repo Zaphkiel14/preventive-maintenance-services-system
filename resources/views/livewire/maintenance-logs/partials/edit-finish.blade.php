@@ -86,7 +86,7 @@
     <div class="flex flex-wrap gap-2" role="group" aria-label="{{ __('Common reasons') }}">
         @foreach ($pendingReasons as $reason)
             <flux:button type="button" size="sm" data-edits wire:key="reason-{{ $reason->value }}"
-                class="!h-auto min-h-8 py-1.5 text-left !whitespace-normal max-sm:min-h-11"
+                class="!h-auto min-h-8 py-1.5 text-left !whitespace-normal max-lg:min-h-11"
                 x-on:click="add({{ \Illuminate\Support\Js::from($reason->label()) }})">{{ $reason->label() }}</flux:button>
         @endforeach
     </div>

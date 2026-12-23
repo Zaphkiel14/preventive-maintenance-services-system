@@ -177,7 +177,7 @@ For dates only, use <x-date-picker>, which wraps this component.
             {{-- Time --}}
             @if ($time)
                 <div class="flex items-center gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-600">
-                    <flux:icon.clock variant="mini" class="size-4 shrink-0 text-zinc-400" />
+                    <flux:icon.clock variant="mini" class="size-4 shrink-0 text-zinc-400 max-[359px]:hidden" />
 
                     <flux:select size="sm" class="min-w-0 flex-1" aria-label="{{ __('Hour') }}"
                         x-bind:value="hour12" x-on:change="setTime({ hour12: $event.target.value })">

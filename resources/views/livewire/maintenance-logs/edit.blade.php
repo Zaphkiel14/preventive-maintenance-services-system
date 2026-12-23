@@ -13,7 +13,7 @@
 
     {{-- Enter in a field must not complete the maintenance from a page where the button is not shown. --}}
     <form x-on:submit.prevent
-        class="flex flex-col gap-4 lg:grid lg:h-[calc(100dvh-7.5rem)] lg:min-h-[32rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:grid-rows-[minmax(0,1fr)]">
+        class="flex flex-col gap-4 max-lg:[&_:is(a,button,input,select,textarea)]:scroll-mb-36 lg:grid lg:h-[calc(100dvh-7.5rem)] lg:min-h-[32rem] lg:grid-cols-[minmax(17rem,1fr)_minmax(0,2fr)] lg:grid-rows-[minmax(0,1fr)]">
         <div class="flex flex-col gap-4 lg:min-h-0 lg:overflow-y-auto lg:p-px">
             <flux:card>
                 <flux:link :href="route('devices.show', $device)" wire:navigate class="text-sm">&larr; {{ __('Back to device') }}</flux:link>

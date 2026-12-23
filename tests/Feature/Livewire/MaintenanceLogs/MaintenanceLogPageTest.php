@@ -3,8 +3,11 @@
 use App\Enums\MaintenanceLogStatus;
 use App\Livewire\MaintenanceLogs\Edit;
 use App\Livewire\MaintenanceLogs\Show;
+use App\Models\MaintenanceLogItems;
 use App\Models\MaintenanceLogs;
 use App\Models\User;
+use Dom\Element;
+use Dom\HTMLDocument;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -116,3 +119,40 @@ it('names a missing answer in words, without its item id', function () {
     expect($answerErrors)->not->toBeEmpty()
         ->and($answerErrors->flatten()->unique()->values()->all())->toBe(['The answer field is required.']);
 });
+
+it('marks the checklist page holding what a refused completion is missing', function (string $missing) {
+    $log = startDraft($this->user, desktopWithComputerChecklist());
+    $item = $log->items()->get()->last(fn (MaintenanceLogItems $item): bool => passingAnswers($log)[$item->id]['response'] !== '');
+    $answers = passingAnswers($log);
+    $answers[$item->id]['response'] = $missing === 'answer' ? '' : $answers[$item->id]['response'];
+
+    $page = Livewire::test(Edit::class, ['log' => $log])
+        ->set('form.answers', $answers)
+        ->set('form.condition_after', $missing === 'condition' ? '' : 'serviceable')
+        ->call('complete')
+        ->assertHasErrors();
+
+    $document = HTMLDocument::createFromString($page->html(), LIBXML_NOERROR);
+    $sections = collect(iterator_to_array($document->querySelectorAll('section[data-page]')));
+    $expected = $missing === 'answer'
+        ? $sections->search(fn (Element $section): bool => str_contains($section->innerHTML, "form.answers.{$item->id}."))
+        : $sections->count() - 1;
+
+    // Page 0 is the one already open, so the missing answer has to sit further on for this to mean anything.
+    expect($expected)->toBeInt()->toBeGreaterThan(0)
+        ->and(json_decode($document->querySelector('[data-error-pages]')->getAttribute('data-error-pages')))->toBe([$expected]);
+})->with(['a checklist answer' => 'answer', 'the condition on the last page' => 'condition']);
+
+// A query container can trap position: fixed, which would pin the phone's bottom bar to the card instead of the screen.
+it('keeps the pinned checklist bar outside every query container', function (string $routeName) {
+    $log = startDraft($this->user, desktopWithComputerChecklist());
+
+    $html = (string) $this->get(route($routeName, $log))->assertOk()->getContent();
+
+    $element = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-checklist-bar]');
+    expect($element)->not->toBeNull();
+
+    for (; $element !== null; $element = $element->parentElement) {
+        expect($element->getAttribute('class') ?? '')->not->toContain('@container');
+    }
+})->with(['edit page' => 'maintenance-logs.edit', 'read-only page' => 'maintenance-logs.show']);

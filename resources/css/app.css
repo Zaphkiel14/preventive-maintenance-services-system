@@ -110,6 +110,22 @@ ui-table-scroll-area {
     background-color: rgb(0 0 0 / 0.7);
 }
 
+/* Flux's toast stack is a fixed 24rem wide, which runs off the left of a narrow phone (3rem is its own margin). */
+ui-toast-group {
+    max-width: calc(100% - 3rem);
+}
+
+ui-toast-group [data-flux-toast-dialog] {
+    max-width: 100%;
+}
+
+/* The paged checklist pins its buttons to the bottom of the screen below lg; toasts sit above them. */
+@media (max-width: 1023px) {
+    body:has([data-checklist-bar]) ui-toast-group {
+        bottom: 8rem;
+    }
+}
+
 /* Livewire wraps @persist blocks in a <div x-persist>; keep it out of the layout so the
    persisted sidebar contents remain direct flex children of <ui-sidebar>. */
 [x-persist] {
