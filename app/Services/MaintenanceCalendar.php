@@ -134,12 +134,7 @@ class MaintenanceCalendar
      */
     private function matching(Builder $query, array $filters): Builder
     {
-        $location = $filters['location'] ?? '';
-        $typeId = $filters['equipmentTypeId'] ?? '';
-
-        return $query
-            ->when($location !== '', fn (Builder $query) => $query->where('devices.location', $location))
-            ->when($typeId !== '', fn (Builder $query) => $query->ofResolvedType((int) $typeId));
+        return $query->inOfficeAndType($filters['location'] ?? '', $filters['equipmentTypeId'] ?? '');
     }
 
     /**

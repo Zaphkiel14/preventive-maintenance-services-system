@@ -2,8 +2,8 @@
 
 namespace App\Livewire\Schedule;
 
+use App\Livewire\Concerns\FiltersByOfficeAndType;
 use App\Models\Devices;
-use App\Models\EquipmentTypes;
 use App\Models\MaintenanceVisits;
 use App\Services\MaintenanceCalendar;
 use Carbon\CarbonImmutable;
@@ -30,6 +30,7 @@ use Livewire\WithPagination;
 #[Title('Schedule')]
 class Index extends Component
 {
+    use FiltersByOfficeAndType;
     use WithPagination;
 
     private const MONTHS_BACK = 24;
@@ -47,13 +48,6 @@ class Index extends Component
     /** The chosen day (Y-m-d), or '' for none. */
     #[Url]
     public string $day = '';
-
-    #[Url]
-    public string $location = '';
-
-    /** Resolved equipment type id, or '' for all. */
-    #[Url]
-    public string $equipmentTypeId = '';
 
     /** Show only my own visits. */
     #[Url]
@@ -299,25 +293,6 @@ class Index extends Component
         }
 
         return app(MaintenanceCalendar::class)->dayDevices($day, $this->filters())->paginate(20, pageName: 'dayPage');
-    }
-
-    /**
-     * @return list<string>
-     */
-    #[Computed]
-    public function locations(): array
-    {
-        return array_values(Devices::query()->workList()->whereNotNull('location')->where('location', '!=', '')->distinct()->orderBy('location')
-            ->pluck('location')->map(fn (mixed $location): string => (string) $location)->all());
-    }
-
-    /**
-     * @return Collection<int, EquipmentTypes>
-     */
-    #[Computed]
-    public function equipmentTypes(): Collection
-    {
-        return EquipmentTypes::query()->orderBy('name')->get();
     }
 
     public function render(): View

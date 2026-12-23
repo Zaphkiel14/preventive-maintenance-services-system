@@ -15,10 +15,33 @@
                 <flux:button size="sm" class="max-sm:!h-11" variant="primary" icon="wrench-screwdriver" :href="route('maintenance.index')" wire:navigate>{{ __('Open maintenance') }}</flux:button>
             </div>
         </div>
+
+        {{-- Filters --}}
+        <div class="mt-4 flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
+            <flux:select size="sm" class="w-full max-md:!h-11 md:w-52" wire:model.live="location" :aria-label="__('Office')">
+                <flux:select.option value="">{{ __('All offices') }}</flux:select.option>
+                @foreach ($this->locations as $place)
+                    <flux:select.option :value="$place">{{ $place }}</flux:select.option>
+                @endforeach
+            </flux:select>
+
+            <flux:select size="sm" class="w-full max-md:!h-11 md:w-44" wire:model.live="equipmentTypeId" :aria-label="__('Equipment type')">
+                <flux:select.option value="">{{ __('All types') }}</flux:select.option>
+                @foreach ($this->equipmentTypes as $type)
+                    <flux:select.option :value="$type->id">{{ $type->name }}</flux:select.option>
+                @endforeach
+            </flux:select>
+
+            @if ($this->hasFilters)
+                <flux:button size="sm" variant="ghost" icon="x-mark" class="max-md:!size-11" wire:click="clearFilters" :tooltip="__('Clear filters')" :aria-label="__('Clear filters')" />
+            @endif
+        </div>
     </flux:card>
 
+    <div class="flex flex-col gap-6" wire:loading.delay.class="opacity-60" wire:target="location,equipmentTypeId,clearFilters">
+
     {{-- Tiles --}}
-    @island(name: 'tiles', defer: true)
+    @island(name: 'tiles', defer: true, always: true)
         @placeholder
             <div>
                 <x-skeleton.stat-tiles :count="4" />
@@ -54,7 +77,7 @@
     @endisland
 
     {{-- My open work + needs attention --}}
-    @island(name: 'work', defer: true)
+    @island(name: 'work', defer: true, always: true)
         @placeholder
             <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
                 <x-skeleton.list-card :rows="4" heading="{{ __('My open work') }}" :action="false" />
@@ -72,7 +95,7 @@
             <flux:card>
                 <div class="mb-4">
                     <flux:heading level="2">{{ __('My open work') }}</flux:heading>
-                    <flux:text size="sm">{{ __('Your unfinished maintenance and your visits for today or missed') }}</flux:text>
+                    <flux:text size="sm">{{ __('Your unfinished maintenance and your visits for today or missed') }}@if ($this->hasFilters) · {{ __('All offices and types') }}@endif</flux:text>
                 </div>
 
                 @if ($myLogs->isEmpty() && $myVisits->isEmpty())
@@ -123,13 +146,13 @@
                         <flux:heading level="2">{{ __('Needs attention') }}</flux:heading>
                         <flux:text size="sm">{{ __('The most overdue equipment') }}</flux:text>
                     </div>
-                    <flux:link :href="route('maintenance.index', ['status' => \App\Enums\MaintenanceWorkFilter::Overdue->value])" wire:navigate class="shrink-0 text-sm">{{ __('View all') }}</flux:link>
+                    <flux:link :href="$this->maintenanceUrl(\App\Enums\MaintenanceWorkFilter::Overdue)" wire:navigate class="shrink-0 text-sm">{{ __('View all') }}</flux:link>
                 </div>
 
                 @if ($attention->isEmpty())
                     <div class="flex flex-col items-center gap-2 py-8 text-center">
                         <flux:icon name="check-circle" variant="outline" class="size-8 text-zinc-400" />
-                        <flux:text size="sm">{{ __('Nothing is overdue.') }}</flux:text>
+                        <flux:text size="sm">{{ $this->hasFilters ? __('Nothing is overdue for these filters.') : __('Nothing is overdue.') }}</flux:text>
                     </div>
                 @else
                     <flux:table class="stack-table">
@@ -171,7 +194,7 @@
     @endisland
 
     {{-- Next 7 days --}}
-    @island(name: 'ahead', lazy: true)
+    @island(name: 'ahead', lazy: true, always: true)
         @placeholder
             <div>
                 <x-skeleton.chart height="h-24" heading="{{ __('Next 7 days') }}" :action="false" />
@@ -206,7 +229,7 @@
     @endisland
 
     {{-- Completed per month + schedule status, then overdue by office --}}
-    @island(name: 'trend', lazy: true)
+    @island(name: 'trend', lazy: true, always: true)
         @placeholder
             <div class="flex flex-col gap-6">
                 <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
@@ -242,17 +265,19 @@
                     </div>
 
                     @if (array_sum(array_column($months, 'completed')) > 0)
-                        <x-chart :value="$months" class="h-64" :label="__('Maintenance completed in each of the last 12 months')" :columns="['name' => __('Month'), 'completed' => __('Completed')]">
-                            <x-chart.bar field="completed" :label="__('Completed')" class="text-emerald-500 dark:text-emerald-400" />
-                            <x-chart.axis axis="x" field="month" :format="['month' => 'short']" />
-                            <x-chart.axis axis="y" />
-                            <x-chart.cursor />
-                            <x-chart.tooltip :format="['month' => 'long', 'year' => 'numeric']" />
-                        </x-chart>
+                        <div wire:key="completed-chart">
+                            <x-chart :value="$months" class="h-64" :label="__('Maintenance completed in each of the last 12 months')" :columns="['name' => __('Month'), 'completed' => __('Completed')]">
+                                <x-chart.bar field="completed" :label="__('Completed')" class="text-emerald-500 dark:text-emerald-400" />
+                                <x-chart.axis axis="x" field="month" :format="['month' => 'short']" />
+                                <x-chart.axis axis="y" />
+                                <x-chart.cursor />
+                                <x-chart.tooltip :format="['month' => 'long', 'year' => 'numeric']" />
+                            </x-chart>
+                        </div>
                     @else
-                        <div class="flex h-64 flex-col items-center justify-center gap-2 text-center">
+                        <div wire:key="completed-empty" class="flex h-64 flex-col items-center justify-center gap-2 text-center">
                             <flux:icon name="chart-bar" variant="outline" class="size-8 text-zinc-400" />
-                            <flux:text size="sm">{{ __('No maintenance completed in the last 12 months.') }}</flux:text>
+                            <flux:text size="sm">{{ $this->hasFilters ? __('No maintenance completed for these filters in the last 12 months.') : __('No maintenance completed in the last 12 months.') }}</flux:text>
                         </div>
                     @endif
                 </flux:card>
@@ -264,18 +289,20 @@
                     </div>
 
                     @if ($scheduled > 0)
-                        <x-chart :value="$status" class="h-64" :label="__('Schedule status of :count devices', ['count' => number_format($scheduled)])" :columns="['label' => __('Status'), 'value' => __('Devices')]">
-                            <x-chart.donut :colors="array_map(fn (array $row): string => $toneClass[$row['tone']], $status)">
-                                <flux:heading size="xl" class="tabular-nums">{{ number_format($scheduled) }}</flux:heading>
-                                <flux:text size="sm">{{ __('devices') }}</flux:text>
-                            </x-chart.donut>
-                            <x-chart.tooltip />
-                            <x-chart.legend values />
-                        </x-chart>
+                        <div wire:key="status-chart">
+                            <x-chart :value="$status" class="h-64" :label="__('Schedule status of :count devices', ['count' => number_format($scheduled)])" :columns="['label' => __('Status'), 'value' => __('Devices')]">
+                                <x-chart.donut :colors="array_map(fn (array $row): string => $toneClass[$row['tone']], $status)">
+                                    <flux:heading size="xl" class="tabular-nums">{{ number_format($scheduled) }}</flux:heading>
+                                    <flux:text size="sm">{{ __('devices') }}</flux:text>
+                                </x-chart.donut>
+                                <x-chart.tooltip />
+                                <x-chart.legend values />
+                            </x-chart>
+                        </div>
                     @else
-                        <div class="flex h-64 flex-col items-center justify-center gap-2 text-center">
+                        <div wire:key="status-empty" class="flex h-64 flex-col items-center justify-center gap-2 text-center">
                             <flux:icon name="chart-pie" variant="outline" class="size-8 text-zinc-400" />
-                            <flux:text size="sm">{{ __('No equipment has a due date yet.') }}</flux:text>
+                            <flux:text size="sm">{{ $this->hasFilters ? __('No equipment with a due date matches these filters.') : __('No equipment has a due date yet.') }}</flux:text>
                         </div>
                     @endif
                 </flux:card>
@@ -290,7 +317,7 @@
                 @if ($offices === [])
                     <div class="flex flex-col items-center gap-2 py-8 text-center">
                         <flux:icon name="check-circle" variant="outline" class="size-8 text-zinc-400" />
-                        <flux:text size="sm">{{ __('No office has overdue equipment.') }}</flux:text>
+                        <flux:text size="sm">{{ $this->hasFilters ? __('No office has overdue equipment for these filters.') : __('No office has overdue equipment.') }}</flux:text>
                     </div>
                 @else
                     <ul class="grid grid-cols-1 gap-x-8 xl:grid-cols-2">
@@ -309,7 +336,7 @@
     @endisland
 
     {{-- Setup issues: administrators only, nothing at all when there are none --}}
-    @island(name: 'setup', defer: true)
+    @island(name: 'setup', defer: true, always: true)
         @placeholder
             <div class="hidden"></div>
         @endplaceholder
@@ -318,7 +345,7 @@
             <flux:card>
                 <div class="mb-4">
                     <flux:heading level="2">{{ __('Setup issues') }}</flux:heading>
-                    <flux:text size="sm">{{ __('Gaps that keep equipment from being serviced') }}</flux:text>
+                    <flux:text size="sm">{{ __('Gaps that keep equipment from being serviced') }}@if ($this->hasFilters) · {{ __('All offices and types') }}@endif</flux:text>
                 </div>
 
                 <ul class="divide-y divide-zinc-200 dark:divide-white/10">
@@ -334,4 +361,5 @@
             </flux:card>
         @endif
     @endisland
+    </div>
 </div>

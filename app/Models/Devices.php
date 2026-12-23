@@ -382,6 +382,19 @@ class Devices extends Model
     }
 
     /**
+     * The office and resolved type filters of the lists; '' means all.
+     *
+     * @param  Builder<Devices>  $query
+     * @return Builder<Devices>
+     */
+    public function scopeInOfficeAndType(Builder $query, string $location, string $equipmentTypeId): Builder
+    {
+        return $query
+            ->when($location !== '', fn (Builder $query) => $query->where('devices.location', $location))
+            ->when($equipmentTypeId !== '', fn (Builder $query) => $query->ofResolvedType((int) $equipmentTypeId));
+    }
+
+    /**
      * Free-text search: property number, serial (normalised), brand, model, description or custodian.
      *
      * @param  Builder<Devices>  $query

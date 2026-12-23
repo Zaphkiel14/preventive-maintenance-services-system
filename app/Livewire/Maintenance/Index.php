@@ -3,13 +3,12 @@
 namespace App\Livewire\Maintenance;
 
 use App\Enums\MaintenanceWorkFilter;
+use App\Livewire\Concerns\FiltersByOfficeAndType;
 use App\Livewire\Concerns\SortsDevices;
 use App\Livewire\Concerns\SortsTable;
 use App\Models\Devices;
-use App\Models\EquipmentTypes;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -23,6 +22,7 @@ use Livewire\WithPagination;
 #[Title('Maintenance')]
 class Index extends Component
 {
+    use FiltersByOfficeAndType;
     use SortsDevices;
     use SortsTable;
     use WithPagination;
@@ -33,13 +33,6 @@ class Index extends Component
     /** A MaintenanceWorkFilter value. */
     #[Url]
     public string $status = 'all';
-
-    #[Url]
-    public string $location = '';
-
-    /** Resolved equipment type id (an override or the mapped type), or '' for all. */
-    #[Url]
-    public string $equipmentTypeId = '';
 
     /** A sortOptions() key, or '' for the default order (next due first). */
     public string $sortBy = '';
@@ -109,24 +102,6 @@ class Index extends Component
         ];
     }
 
-    /**
-     * @return array<int, string>
-     */
-    #[Computed]
-    public function locations(): array
-    {
-        return Devices::query()->workList()->whereNotNull('location')->distinct()->orderBy('location')->pluck('location')->map(fn (mixed $location): string => (string) $location)->values()->all();
-    }
-
-    /**
-     * @return Collection<int, EquipmentTypes>
-     */
-    #[Computed]
-    public function equipmentTypes(): Collection
-    {
-        return EquipmentTypes::query()->orderBy('name')->get();
-    }
-
     /** Devices that stay off the list until they get an equipment type. */
     #[Computed]
     public function needsClassificationCount(): int
@@ -144,7 +119,6 @@ class Index extends Component
     {
         return Devices::query()->workList()
             ->matching($this->search)
-            ->when($this->location !== '', fn (Builder $query) => $query->where('location', $this->location))
-            ->when($this->equipmentTypeId !== '', fn (Builder $query) => $query->ofResolvedType((int) $this->equipmentTypeId));
+            ->inOfficeAndType($this->location, $this->equipmentTypeId);
     }
 }

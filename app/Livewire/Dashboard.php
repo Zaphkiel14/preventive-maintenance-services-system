@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Enums\DeviceStatusFilter;
 use App\Enums\MaintenanceWorkFilter;
 use App\Enums\RegistrationStatus;
+use App\Livewire\Concerns\FiltersByOfficeAndType;
 use App\Models\Devices;
 use App\Models\EquipmentTypes;
 use App\Models\MaintenanceLogs;
@@ -21,14 +22,36 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * What needs attention now and whether the work is keeping up. The figures cover everyone's equipment; only the open work
- * and visits are the signed-in user's own.
+ * What needs attention now and whether the work is keeping up. The office and equipment type filters narrow the figures
+ * and carry into the links; my open work and visits, and the setup gaps, are never filtered. The view's islands need
+ * `always: true` so that they follow a filter change.
+ *
+ * @property-read bool $hasFilters
  */
 #[Title('Dashboard')]
 class Dashboard extends Component
 {
+    use FiltersByOfficeAndType;
+
     /** Rows shown in the list sections. */
     public const LIST_LIMIT = 6;
+
+    public function clearFilters(): void
+    {
+        $this->reset('location', 'equipmentTypeId');
+    }
+
+    #[Computed]
+    public function hasFilters(): bool
+    {
+        return $this->location !== '' || $this->equipmentTypeId !== '';
+    }
+
+    /** The maintenance tab for $filter, under the same filters. */
+    public function maintenanceUrl(MaintenanceWorkFilter $filter): string
+    {
+        return route('maintenance.index', ['status' => $filter->value, ...$this->filterQuery()]);
+    }
 
     /**
      * @return list<array{label: string, value: int, note: string, icon: string, tone: string, href: string}>
@@ -49,7 +72,7 @@ class Dashboard extends Component
             'note' => $tile[2],
             'icon' => $tile[3],
             'tone' => $tile[0]->color(),
-            'href' => route('maintenance.index', ['status' => $tile[0]->value]),
+            'href' => $this->maintenanceUrl($tile[0]),
         ], $tiles);
     }
 
@@ -89,7 +112,7 @@ class Dashboard extends Component
     #[Computed]
     public function needsAttention(): Collection
     {
-        return Devices::query()->workList()->withWorkStatus(MaintenanceWorkFilter::Overdue)
+        return $this->workList()->withWorkStatus(MaintenanceWorkFilter::Overdue)
             ->with(['equipmentType', 'itemTypeMapping.equipmentType', 'openLog.performer'])
             ->orderBy('next_maintenance_due_on')
             ->orderBy('id')
@@ -108,8 +131,8 @@ class Dashboard extends Component
         $today = CarbonImmutable::today();
         $days = [];
 
-        foreach (app(MaintenanceCalendar::class)->counts($today, $today->addDays(6)) as $date => $counts) {
-            $days[] = ['date' => $date, 'due' => $counts['due'], 'planned' => $counts['planned'], 'href' => route('schedule.index', ['day' => $date])];
+        foreach (app(MaintenanceCalendar::class)->counts($today, $today->addDays(6), ['location' => $this->location, 'equipmentTypeId' => $this->equipmentTypeId, 'assignedTo' => null]) as $date => $counts) {
+            $days[] = ['date' => $date, 'due' => $counts['due'], 'planned' => $counts['planned'], 'href' => route('schedule.index', ['day' => $date, ...$this->filterQuery()])];
         }
 
         return $days;
@@ -123,7 +146,7 @@ class Dashboard extends Component
     #[Computed]
     public function scheduleStatus(): array
     {
-        $onSchedule = Devices::query()->workList()->serviceable()
+        $onSchedule = $this->workList()->serviceable()
             ->whereDate('next_maintenance_due_on', '>', today()->addDays(MaintenanceWorkFilter::DUE_SOON_DAYS))
             ->count();
 
@@ -151,6 +174,8 @@ class Dashboard extends Component
 
         $perDay = MaintenanceLogs::query()->completed()
             ->whereDate('performed_at', '>=', $first)
+            // By the device's current office and type, as the calendar counts finished work.
+            ->when($this->hasFilters, fn (Builder $query) => $query->whereIn('device_id', Devices::query()->inOfficeAndType($this->location, $this->equipmentTypeId)->select('devices.id')))
             ->toBase()
             ->selectRaw('date(performed_at) as day, count(*) as total')
             ->groupByRaw('date(performed_at)')
@@ -181,7 +206,7 @@ class Dashboard extends Component
     #[Computed]
     public function overdueByOffice(): array
     {
-        return array_values(Devices::query()->workList()->withWorkStatus(MaintenanceWorkFilter::Overdue)
+        return array_values($this->workList()->withWorkStatus(MaintenanceWorkFilter::Overdue)
             ->toBase()
             ->selectRaw("nullif(location, '') as office, count(*) as total")
             ->groupByRaw("nullif(location, '')")
@@ -193,7 +218,11 @@ class Dashboard extends Component
                 'office' => $row->office ?? __('No office recorded'),
                 'count' => (int) $row->total,
                 // The list can't filter on "no office", so that row opens every overdue device.
-                'href' => route('maintenance.index', array_filter(['status' => MaintenanceWorkFilter::Overdue->value, 'location' => $row->office])),
+                'href' => route('maintenance.index', [
+                    'status' => MaintenanceWorkFilter::Overdue->value,
+                    ...$this->filterQuery(),
+                    ...($row->office === null ? [] : ['location' => $row->office]),
+                ]),
             ])
             ->all());
     }
@@ -238,9 +267,29 @@ class Dashboard extends Component
         return view('livewire.dashboard');
     }
 
+    /**
+     * The work list under the filters.
+     *
+     * @return Builder<Devices>
+     */
+    private function workList(): Builder
+    {
+        return Devices::query()->workList()->inOfficeAndType($this->location, $this->equipmentTypeId);
+    }
+
+    /**
+     * The set filters as query parameters, which the maintenance and schedule pages both read.
+     *
+     * @return array<string, string>
+     */
+    private function filterQuery(): array
+    {
+        return array_filter(['location' => $this->location, 'equipmentTypeId' => $this->equipmentTypeId], fn (string $value): bool => $value !== '');
+    }
+
     /** As the matching tab of the maintenance page counts it. */
     private function countOf(MaintenanceWorkFilter $filter): int
     {
-        return Devices::query()->workList()->withWorkStatus($filter)->count();
+        return $this->workList()->withWorkStatus($filter)->count();
     }
 }
