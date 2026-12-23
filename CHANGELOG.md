@@ -81,3 +81,7 @@
 ### Changed
 
 - GitHub no longer counts the generated knowledge graph files in the project's language stats. Nothing changes in the app.
+
+### Fixed
+
+- On narrow phones, long labels in table cards, such as "Open maintenance", no longer overlap the next row or get cut off by the button below.

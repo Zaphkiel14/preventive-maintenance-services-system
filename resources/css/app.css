@@ -138,7 +138,7 @@ ui-toast-group [data-flux-toast-dialog] {
 
 /* ---- phones: tables become stacked cards ----
    Labels, ARIA roles and the title/lead markers come from resources/js/stack-table.js.
-   Each cell is a block with the label pinned to its start edge, so a cell holding two lines of text
+   Each cell is a block with the label floated into its start padding, so a cell holding two lines of text
    (name + code, number + purpose) keeps them stacked on the right instead of side by side. */
 @media (max-width: 767px) {
     [data-flux-main] {
@@ -193,7 +193,7 @@ ui-toast-group [data-flux-toast-dialog] {
 
     table.stack-table tbody td {
         position: relative !important;
-        display: block;
+        display: flow-root;
         width: auto;
         min-height: 1.75rem;
         padding: 0.25rem 0 0.25rem 42% !important;
@@ -206,10 +206,13 @@ ui-toast-group [data-flux-toast-dialog] {
 
     table.stack-table tbody td[data-label]:not([data-label=""])::before {
         content: attr(data-label);
-        position: absolute;
-        inset-inline-start: 0;
-        top: 0.35rem;
-        width: 38%;
+        /* Floated, not absolute, so a label that wraps makes its row taller (flow-root contains it).
+           Percentages are of the value column (58% of the cell): the label is 38% of the cell, pulled
+           back over the 42% padding, so it takes no width from the value. */
+        float: inline-start;
+        width: calc(100% * 38 / 58);
+        margin-block-start: 0.1rem;
+        margin-inline-start: calc(100% * -42 / 58);
         font-size: 0.75rem;
         font-weight: 500;
         line-height: 1.25;
