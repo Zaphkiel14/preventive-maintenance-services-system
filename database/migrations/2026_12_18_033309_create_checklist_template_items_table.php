@@ -19,6 +19,8 @@ return new class extends Migration
             $table->string('response_type');
             $table->boolean('is_required')->default(true);
             $table->text('guidance')->nullable();
+            $table->foreignId('section_id')->nullable()->constrained('checklist_template_sections')->cascadeOnDelete();
+            $table->boolean('is_sub_item')->default(false);
             $table->timestamps();
         });
     }

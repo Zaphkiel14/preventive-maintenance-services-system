@@ -35,6 +35,7 @@ return new class extends Migration
             $table->date('date_acquired')->nullable();
             $table->string('registration_status');
             $table->date('next_maintenance_due_on')->nullable()->index();
+            $table->date('maintenance_cycle_started_on')->nullable();
             $table->timestamp('ims_updated_at')->nullable();
             $table->timestamp('last_synced_at')->nullable();
             $table->timestamps();

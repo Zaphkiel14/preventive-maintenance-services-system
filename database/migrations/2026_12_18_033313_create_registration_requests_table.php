@@ -14,12 +14,14 @@ return new class extends Migration
         Schema::create('registration_requests', function (Blueprint $table) {
             $table->id();
             $table->foreignId('device_id')->constrained('devices')->cascadeOnDelete();
+            $table->string('external_ref')->nullable()->unique();
             $table->json('payload');
             $table->string('status');
             $table->unsignedBigInteger('ims_request_id')->nullable();
             $table->timestamp('submitted_at')->nullable();
             $table->unsignedInteger('attempts')->default(0);
             $table->text('last_error')->nullable();
+            $table->text('reason')->nullable();
             $table->timestamp('resolved_at')->nullable();
             $table->timestamps();
         });

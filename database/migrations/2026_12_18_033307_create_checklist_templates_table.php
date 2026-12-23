@@ -18,6 +18,9 @@ return new class extends Migration
             $table->unsignedInteger('version')->default(1);
             $table->boolean('is_active')->default(true);
             $table->string('frequency');
+            $table->foreignId('document_template_id')->nullable()->constrained('document_templates')->restrictOnDelete();
+            $table->string('document_title')->nullable();
+            $table->text('document_revision')->nullable();
             $table->timestamps();
         });
     }
