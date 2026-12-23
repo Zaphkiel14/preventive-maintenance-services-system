@@ -67,6 +67,7 @@
             'itemView' => 'livewire.maintenance-logs.partials.edit-item',
             'finishView' => 'livewire.maintenance-logs.partials.edit-finish',
             'actionsView' => 'livewire.maintenance-logs.partials.edit-actions',
+            'fillable' => true,
         ])
     </form>
 </div>

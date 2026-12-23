@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\ChecklistAnswer;
 use App\Enums\ChecklistResponseType;
 use Database\Factories\MaintenanceLogItemsFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -42,6 +44,25 @@ class MaintenanceLogItems extends Model
             'response_type' => ChecklistResponseType::class,
             'is_passed' => 'boolean',
         ];
+    }
+
+    /** The chosen answer; null when blank or typed. */
+    public function answer(): ?ChecklistAnswer
+    {
+        return $this->response_type->hasChoices() ? ChecklistAnswer::tryFrom((string) $this->response) : null;
+    }
+
+    /**
+     * Items answered as a problem, see ChecklistAnswer::problems(). Typed answers never count, whatever they say.
+     *
+     * @param  Builder<MaintenanceLogItems>  $query
+     * @return Builder<MaintenanceLogItems>
+     */
+    public function scopeProblem(Builder $query): Builder
+    {
+        return $query
+            ->whereIn('response_type', array_values(array_filter(ChecklistResponseType::cases(), fn (ChecklistResponseType $type): bool => $type->hasChoices())))
+            ->whereIn('response', ChecklistAnswer::problems());
     }
 
     /** @return BelongsTo<MaintenanceLogs, $this> */

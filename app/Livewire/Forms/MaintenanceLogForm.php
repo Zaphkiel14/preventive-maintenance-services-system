@@ -142,6 +142,31 @@ class MaintenanceLogForm extends Form
         ])->values()->all();
     }
 
+    /**
+     * Give the unanswered choice items among these their good answer, in the form only: nothing is saved. Ids that are
+     * not items of this log are ignored, and answers already there are left as they are.
+     *
+     * @param  list<int>  $itemIds
+     * @return int how many were answered
+     */
+    public function answerUnanswered(array $itemIds): int
+    {
+        $filled = 0;
+
+        foreach ($this->editableLog()->items->whereIn('id', $itemIds) as $item) {
+            $good = ChecklistAnswer::good($item->response_type);
+
+            if ($good === null || filled($this->answers[$item->id]['response'] ?? null)) {
+                continue;
+            }
+
+            $this->answers[$item->id] = ['response' => $good->value, 'remarks' => $this->answers[$item->id]['remarks'] ?? $item->remarks];
+            $filled++;
+        }
+
+        return $filled;
+    }
+
     public function addAction(): void
     {
         $this->actions[] = ['action_type' => MaintenanceActionType::Cleaned->value, 'description' => null, 'parts_used' => null];

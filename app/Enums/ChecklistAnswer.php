@@ -66,6 +66,28 @@ enum ChecklistAnswer: string
     }
 
     /**
+     * The answers that report a problem with the equipment. "Not done" is unfinished work, not a fault.
+     *
+     * @return list<ChecklistAnswer>
+     */
+    public static function problems(): array
+    {
+        return [self::Fail, self::No, self::NonFunctional, self::NeedsReplacement];
+    }
+
+    /** The answer of an item in good order; null for number and text, which are typed. */
+    public static function good(ChecklistResponseType $type): ?self
+    {
+        return match ($type) {
+            ChecklistResponseType::PassFail => self::Pass,
+            ChecklistResponseType::YesNo => self::Yes,
+            ChecklistResponseType::ComponentStatus => self::Functional,
+            ChecklistResponseType::TaskDone => self::Done,
+            ChecklistResponseType::Number, ChecklistResponseType::Text => null,
+        };
+    }
+
+    /**
      * The answers a response type accepts (empty for number and text).
      *
      * @return list<ChecklistAnswer>

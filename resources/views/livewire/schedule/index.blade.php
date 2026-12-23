@@ -214,7 +214,11 @@
                                         </div>
                                     </div>
 
-                                    <div class="flex gap-1">
+                                    <div class="flex flex-wrap items-center gap-1">
+                                        @if ($changeable)
+                                            <flux:button size="sm" variant="ghost" icon="printer" class="max-md:!h-11" :href="route('schedule.visit-sheet', $visit)"
+                                                target="_blank" rel="noopener" :aria-label="__('Print sheet for the visit to :office (opens in a new tab)', ['office' => $office])">{{ __('Print sheet') }}</flux:button>
+                                        @endif
                                         @if ($canEdit)
                                             <flux:button size="sm" variant="ghost" icon="pencil-square" class="max-md:!size-11" wire:click="$dispatch('edit-visit', { id: {{ $visit->id }} })" :aria-label="__('Edit the visit to :office', ['office' => $office])" />
                                         @endif

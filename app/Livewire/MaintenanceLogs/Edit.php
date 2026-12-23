@@ -98,6 +98,20 @@ class Edit extends Component
         $this->redirectRoute('maintenance-logs.show', $log, navigate: true);
     }
 
+    /**
+     * "Fill the rest": answer the unanswered choice items of the page on screen as in good order. Nothing is saved.
+     *
+     * @param  array<mixed>  $itemIds
+     */
+    public function fillRest(array $itemIds): void
+    {
+        $filled = $this->form->answerUnanswered(array_values(array_map(intval(...), array_filter($itemIds, is_numeric(...)))));
+
+        Flux::toast(text: $filled === 0
+            ? __('Nothing on this page was left to fill.')
+            : trans_choice('{1} :count item filled. Save to keep it.|[2,*] :count items filled. Save to keep them.', $filled));
+    }
+
     public function addAction(): void
     {
         $this->form->addAction();

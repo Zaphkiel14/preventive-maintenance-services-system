@@ -84,6 +84,9 @@
 
 ### Added
 
+- A Problems page. It lists equipment whose last maintenance found something failed or in need of replacement, maintenance that is pending and why, equipment left unserviceable, and the parts used. Start a follow-up from the list. A problem drops off once a later maintenance finds the item in order. Each list can be downloaded as PDF or Excel.
+- One button on each checklist page marks everything you haven't answered as in good order, so you only need to tap the exceptions. Answers you already gave don't change, and nothing is saved until you save.
+- Print a sheet for a planned visit, with the property number, serial number, room and custodian of each piece of equipment and a box to tick. The assigned technician and administrators can print it.
 - A Records page that lists every maintenance. Search it, and filter by date, status, kind, office, equipment type and technician. Download the list as PDF or Excel.
 - A Reports page for a month or up to 12 months. It shows how much scheduled maintenance was due, done on time, done late, not done and still to come, with the completion rate, by office, equipment type and technician. Download it as PDF or Excel.
 - A Users page for administrators. Add people, change their name, email, position and administrator access, and give them a temporary password. Search and filter by role and status, and see how many open visits and unfinished maintenance each person has.

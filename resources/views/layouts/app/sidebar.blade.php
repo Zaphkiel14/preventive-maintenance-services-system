@@ -46,6 +46,10 @@
                 {{ __('Records') }}
             </flux:sidebar.item>
 
+            <flux:sidebar.item icon="exclamation-triangle" :href="route('problems.index')" wire:navigate.hover>
+                {{ __('Problems') }}
+            </flux:sidebar.item>
+
             <flux:sidebar.item icon="chart-bar" :href="route('reports.index')" wire:navigate.hover>
                 {{ __('Reports') }}
             </flux:sidebar.item>

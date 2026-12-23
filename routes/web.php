@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ChecklistTemplateDocumentController;
 use App\Http\Controllers\MaintenanceLogDocumentController;
+use App\Http\Controllers\VisitSheetController;
 use App\Livewire\ChecklistTemplates;
 use App\Livewire\Dashboard;
 use App\Livewire\Devices;
@@ -10,6 +11,7 @@ use App\Livewire\EquipmentTypes;
 use App\Livewire\ImsItemMappings;
 use App\Livewire\Maintenance;
 use App\Livewire\MaintenanceLogs;
+use App\Livewire\Problems;
 use App\Livewire\Reports;
 use App\Livewire\Schedule;
 use App\Livewire\Users;
@@ -22,6 +24,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::name('schedule.')->group(function () {
         Route::livewire('schedule', Schedule\Index::class)->name('index');
+        Route::get('schedule/visits/{visit}/sheet', VisitSheetController::class)->middleware('throttle:30,1')->name('visit-sheet');
     });
 
     Route::name('devices.')->group(function () {
@@ -39,6 +42,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::livewire('maintenance-logs/{log}/edit', MaintenanceLogs\Edit::class)->name('edit');
         Route::livewire('maintenance-logs/{log}', MaintenanceLogs\Show::class)->name('show');
         Route::get('maintenance-logs/{log}/document', MaintenanceLogDocumentController::class)->middleware('throttle:30,1')->name('document');
+    });
+
+    Route::name('problems.')->group(function () {
+        Route::livewire('problems', Problems\Index::class)->name('index');
     });
 
     Route::name('reports.')->group(function () {

@@ -42,6 +42,7 @@ return [
                 'maintenance.index' => 'Maintenance',
                 'schedule.index' => 'Schedule',
                 'maintenance-logs.index' => 'Records',
+                'problems.index' => 'Problems',
                 'reports.index' => 'Reports',
             ],
         ],

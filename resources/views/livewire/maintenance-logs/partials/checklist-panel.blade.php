@@ -1,6 +1,6 @@
 {{-- The paged checklist shared by the edit and read-only pages: a page per section, 10 items at most, then a last page.
      Expects: $groups, $finishName, $itemView, $finishView; optionally $actionsView, $finishKeys (error keys of the
-     last page) and $countAnswers (true on the read-only page, where the form holds no answers). --}}
+     last page), $fillable (offer "Mark the rest as ..." on each page; edit page only) and $countAnswers (true on the read-only page, where the form holds no answers). --}}
 @php
     $checklistPages = [];
 
@@ -77,6 +77,23 @@
                             @include($itemView, ['item' => $item])
                         @endforeach
                     </div>
+
+                    @if ($fillable ?? false)
+                        @php
+                            // The answers a fill would give on this page; number and text items are typed, so they have none.
+                            $fill = $checklistPage['items']->mapWithKeys(fn ($item): array => [$item->id => \App\Enums\ChecklistAnswer::good($item->response_type)])->filter();
+                            $goodLabels = $fill->map(fn ($good): string => __($good->label()))->unique();
+                        @endphp
+                        @if ($fill->isNotEmpty())
+                            <div class="mt-3 flex justify-end" x-cloak
+                                x-show="{{ \Illuminate\Support\Js::from($fill->keys()->all()) }}.some((id) => ($wire.form.answers[id]?.response ?? '') === '')">
+                                <flux:button type="button" size="sm" icon="check" class="w-full max-lg:!h-11 sm:w-auto" data-edits
+                                    x-on:click="$wire.fillRest(pages[{{ $index }}].ids)" wire:loading.attr="disabled" wire:target="fillRest">
+                                    {{ __('Mark the rest as :answer', ['answer' => $goodLabels->count() === 1 ? $goodLabels->first() : __('OK')]) }}
+                                </flux:button>
+                            </div>
+                        @endif
+                    @endif
                 @endif
             </section>
         @endforeach
