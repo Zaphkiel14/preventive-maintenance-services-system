@@ -540,9 +540,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1797999794.8396251,
-    "seen": 1797999985.101607,
-    "ast_hash": "b3f0c9b079a73a100b78018652d4a1b7",
+    "mtime": 1798001474.7223873,
+    "seen": 1798001512.9475124,
+    "ast_hash": "9af55c75bc3e34caa2887b3a0f0c3ce9",
     "semantic_hash": ""
   },
   "ONBOARDING.md": {
@@ -1962,9 +1962,9 @@
     "semantic_hash": ""
   },
   "app/Livewire/Schedule/Index.php": {
-    "mtime": 1797999161.97089,
-    "seen": 1797999339.8038054,
-    "ast_hash": "8aafee0105628af47dacc9d10c36d534",
+    "mtime": 1798001163.6723545,
+    "seen": 1798001223.06677,
+    "ast_hash": "75191e62378c162367dcb0f4ab2dda64",
     "semantic_hash": ""
   },
   "app/Livewire/Schedule/VisitEdit.php": {
@@ -1986,9 +1986,9 @@
     "semantic_hash": ""
   },
   "app/Services/MaintenanceCalendar.php": {
-    "mtime": 1797998228.761987,
-    "seen": 1797998718.7177792,
-    "ast_hash": "1bd6674988cec39b463ed573867cde9a",
+    "mtime": 1798001163.8702846,
+    "seen": 1798001223.0668359,
+    "ast_hash": "df460bb4a9cbb4bbd6d9193437b07093",
     "semantic_hash": ""
   },
   "database/factories/MaintenanceVisitDevicesFactory.php": {
@@ -2022,9 +2022,9 @@
     "semantic_hash": ""
   },
   "resources/views/livewire/schedule/index.blade.php": {
-    "mtime": 1797998962.9516644,
-    "seen": 1797998985.334249,
-    "ast_hash": "57d8b9e2bffb4d2a563f9cc8fc5cb4ad",
+    "mtime": 1798001189.957389,
+    "seen": 1798001223.0670643,
+    "ast_hash": "6c506d2aa12470c83b225c3a00156086",
     "semantic_hash": ""
   },
   "resources/views/livewire/schedule/visit-edit.blade.php": {
@@ -2067,6 +2067,18 @@
     "mtime": 1797922593.1291978,
     "seen": 1798000680.4723349,
     "ast_hash": "64405ada4e30b93d139fb6dc5146e0a9",
+    "semantic_hash": ""
+  },
+  "resources/views/livewire/schedule/partials/month-panel.blade.php": {
+    "mtime": 1798001481.5551538,
+    "seen": 1798001512.9474328,
+    "ast_hash": "392a3f43562cf0c695f3fdad1fe789cb",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Livewire/Schedule/MonthSummaryTest.php": {
+    "mtime": 1798001163.4554665,
+    "seen": 1798001223.0671196,
+    "ast_hash": "3d253996efd42ce78b951d6807c34685",
     "semantic_hash": ""
   },
   "package-lock.json": {

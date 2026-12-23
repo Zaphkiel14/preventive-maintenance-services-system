@@ -85,6 +85,49 @@ class MaintenanceCalendar
     }
 
     /**
+     * The offices with the most equipment outstanding (overdue or due) from $from to $to, most first, then by name.
+     * `value` is the location to filter on; '' for equipment with no office recorded.
+     *
+     * @param  array{location?: string, equipmentTypeId?: string, assignedTo?: int|null}  $filters
+     * @return list<array{office: string, value: string, overdue: int, due: int}>
+     */
+    public function officeCounts(CarbonImmutable $from, CarbonImmutable $to, array $filters, int $limit): array
+    {
+        $today = CarbonImmutable::today()->toDateString();
+
+        return array_values($this->outstanding($from, $to, $filters)
+            ->toBase()
+            ->selectRaw("nullif(location, '') as office")
+            ->selectRaw('sum(case when date(next_maintenance_due_on) < ? then 1 else 0 end) as overdue', [$today])
+            ->selectRaw('sum(case when date(next_maintenance_due_on) >= ? then 1 else 0 end) as due', [$today])
+            ->groupByRaw("nullif(location, '')")
+            ->orderByRaw('count(*) desc')
+            ->orderBy('office')
+            ->limit($limit)
+            ->get()
+            ->map(fn (object $row): array => [
+                'office' => $row->office ?? __('No office recorded'),
+                'value' => $row->office ?? '',
+                'overdue' => (int) $row->overdue,
+                'due' => (int) $row->due,
+            ])
+            ->all());
+    }
+
+    /**
+     * The devices with a due date from $from to $to that still wants doing.
+     *
+     * @param  array{location?: string, equipmentTypeId?: string, assignedTo?: int|null}  $filters
+     * @return Builder<Devices>
+     */
+    private function outstanding(CarbonImmutable $from, CarbonImmutable $to, array $filters): Builder
+    {
+        return $this->matching(Devices::query()->workList()->serviceable(), $filters)
+            ->whereDate('next_maintenance_due_on', '>=', $from)
+            ->whereDate('next_maintenance_due_on', '<=', $to);
+    }
+
+    /**
      * @param  Builder<Devices>  $query
      * @param  array{location?: string, equipmentTypeId?: string, assignedTo?: int|null}  $filters
      * @return Builder<Devices>
@@ -105,9 +148,7 @@ class MaintenanceCalendar
      */
     private function dueCounts(CarbonImmutable $from, CarbonImmutable $to, array $filters): array
     {
-        $rows = $this->matching(Devices::query()->workList()->serviceable(), $filters)
-            ->whereDate('next_maintenance_due_on', '>=', $from)
-            ->whereDate('next_maintenance_due_on', '<=', $to)
+        $rows = $this->outstanding($from, $to, $filters)
             ->toBase()
             ->selectRaw('date(next_maintenance_due_on) as day, count(*) as total')
             ->groupByRaw('date(next_maintenance_due_on)')

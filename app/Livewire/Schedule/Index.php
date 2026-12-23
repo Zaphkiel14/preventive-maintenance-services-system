@@ -24,6 +24,8 @@ use Livewire\WithPagination;
 /**
  * The maintenance calendar: a month of due dates, planned visits and finished work, and one day's detail (modal
  * `schedule-day`).
+ *
+ * @property-read list<list<array{date: string, inMonth: bool, isToday: bool, overdue: int, due: int, planned: int, done: int, expected: int}>> $weeks
  */
 #[Title('Schedule')]
 class Index extends Component
@@ -33,6 +35,10 @@ class Index extends Component
     private const MONTHS_BACK = 24;
 
     private const MONTHS_AHEAD = 12;
+
+    private const MONTH_VISIT_LIMIT = 10;
+
+    private const MONTH_OFFICE_LIMIT = 8;
 
     /** Y-m. */
     #[Url]
@@ -135,6 +141,7 @@ class Index extends Component
     public function refreshCalendar(): void
     {
         unset($this->canGoBack, $this->canGoForward, $this->weeks, $this->visits, $this->dayDevices, $this->dayCounts);
+        unset($this->monthSummary, $this->monthVisits, $this->monthVisitsTotal, $this->monthOffices);
     }
 
     #[Computed]
@@ -203,14 +210,8 @@ class Index extends Component
             return new Collection;
         }
 
-        return MaintenanceVisits::query()
+        return $this->visitQuery()
             ->whereDate('visit_on', $day)
-            ->when($this->mine, fn (Builder $query) => $query->where('assigned_to', Auth::id()))
-            ->when($this->location !== '', fn (Builder $query) => $query->where('location', $this->location))
-            ->when($this->equipmentTypeId !== '', fn (Builder $query) => $query->whereHas(
-                'visitDevices.device',
-                fn (Builder $device) => $device->ofResolvedType((int) $this->equipmentTypeId),
-            ))
             ->with([
                 'assignee',
                 'visitDevices.maintenanceLog',
@@ -221,6 +222,66 @@ class Index extends Component
             ->orderBy('location')
             ->orderBy('id')
             ->get();
+    }
+
+    /**
+     * The month in view as totals of its own days; the padding days are left out.
+     *
+     * @return array{overdue: int, due: int, planned: int, done: int, expected: int}
+     */
+    #[Computed]
+    public function monthSummary(): array
+    {
+        $summary = ['overdue' => 0, 'due' => 0, 'planned' => 0, 'done' => 0, 'expected' => 0];
+
+        foreach ($this->weeks as $week) {
+            foreach ($week as $day) {
+                if (! $day['inMonth']) {
+                    continue;
+                }
+
+                foreach (array_keys($summary) as $key) {
+                    $summary[$key] += $day[$key];
+                }
+            }
+        }
+
+        return $summary;
+    }
+
+    /**
+     * Up to ten visits of the month with work left, soonest first. Loaded: assignee and visitDevices.device.
+     *
+     * @return Collection<int, MaintenanceVisits>
+     */
+    #[Computed]
+    public function monthVisits(): Collection
+    {
+        return $this->monthVisitQuery()
+            ->with(['assignee', 'visitDevices.device'])
+            ->orderBy('visit_on')
+            ->orderBy('id')
+            ->limit(self::MONTH_VISIT_LIMIT)
+            ->get();
+    }
+
+    #[Computed]
+    public function monthVisitsTotal(): int
+    {
+        return $this->monthVisitQuery()->count();
+    }
+
+    /**
+     * The offices with the most equipment outstanding in the month; see MaintenanceCalendar::officeCounts().
+     *
+     * @return list<array{office: string, value: string, overdue: int, due: int}>
+     */
+    #[Computed]
+    public function monthOffices(): array
+    {
+        $first = $this->firstOfMonth();
+
+        return app(MaintenanceCalendar::class)->officeCounts($first, $first->endOfMonth(), $this->filters(), self::MONTH_OFFICE_LIMIT);
     }
 
     /**
@@ -274,6 +335,29 @@ class Index extends Component
             'equipmentTypeId' => $this->equipmentTypeId,
             'assignedTo' => $this->mine ? (int) Auth::id() : null,
         ];
+    }
+
+    /** @return Builder<MaintenanceVisits> */
+    private function visitQuery(): Builder
+    {
+        return MaintenanceVisits::query()
+            ->when($this->mine, fn (Builder $query) => $query->where('assigned_to', Auth::id()))
+            ->when($this->location !== '', fn (Builder $query) => $query->where('location', $this->location))
+            ->when($this->equipmentTypeId !== '', fn (Builder $query) => $query->whereHas(
+                'visitDevices.device',
+                fn (Builder $device) => $device->ofResolvedType((int) $this->equipmentTypeId),
+            ));
+    }
+
+    /** @return Builder<MaintenanceVisits> */
+    private function monthVisitQuery(): Builder
+    {
+        $first = $this->firstOfMonth();
+
+        return $this->visitQuery()
+            ->open()
+            ->whereDate('visit_on', '>=', $first)
+            ->whereDate('visit_on', '<=', $first->endOfMonth());
     }
 
     private function showMonth(CarbonImmutable $month): void

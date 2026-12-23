@@ -43,7 +43,7 @@
         </div>
 
         {{-- Toolbar --}}
-        <div class="mb-3 flex flex-col gap-2 lg:flex-row lg:items-center">
+        <div class="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
             <div class="flex items-center gap-2">
                 <flux:button size="sm" class="max-md:!size-11" icon="chevron-left" wire:click="previousMonth" :disabled="! $this->canGoBack" :aria-label="__('Previous month')" />
                 <flux:button size="sm" class="max-md:!h-11" wire:click="goToToday">{{ __('Today') }}</flux:button>
@@ -51,7 +51,7 @@
                 <flux:heading size="lg" level="2" class="ms-1" aria-live="polite">{{ $shownMonth->format('F Y') }}</flux:heading>
             </div>
 
-            <div class="flex flex-col gap-2 md:flex-row md:items-center lg:ms-auto">
+            <div class="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center lg:ms-auto">
                 <flux:select size="sm" class="w-full md:w-52" wire:model.live="location" :aria-label="__('Office')">
                     <flux:select.option value="">{{ __('All offices') }}</flux:select.option>
                     @foreach ($this->locations as $place)
@@ -77,14 +77,18 @@
             </div>
         </div>
 
-        <flux:text size="sm" class="mb-3">
-            {{ __('Expected marks later cycles worked out from the schedule.') }}
-            @if ($mine)
-                <span class="font-medium">{{ __('“My visits only” narrows planned counts and visits; due and done counts still cover everyone.') }}</span>
-            @endif
-        </flux:text>
+        @if ($mine)
+            <flux:text size="sm" class="mt-3 font-medium">{{ __('“My visits only” narrows planned counts and visits; due and done counts still cover everyone.') }}</flux:text>
+        @endif
+    </flux:card>
 
-        <div wire:loading.delay.class="opacity-60" wire:target="previousMonth,nextMonth,goToToday,location,equipmentTypeId,mine">
+    <div class="mt-6 grid grid-cols-1 items-start gap-6 xl:grid-cols-4" wire:loading.delay.class="opacity-60" wire:target="previousMonth,nextMonth,goToToday,location,equipmentTypeId,mine">
+        {{-- A phone month with no days to list leaves the panel's message to say so. --}}
+        @php
+            $listed = collect($this->weeks)->flatten(1)
+                ->filter(fn (array $cell): bool => $cell['inMonth'] && ($cell['isToday'] || $chips($cell) !== []));
+        @endphp
+        <flux:card @class(['min-w-0 xl:col-span-3', 'max-md:hidden' => $listed->isEmpty()])>
             {{-- Month grid (md and up) --}}
             <div class="max-md:hidden">
                 <div class="grid grid-cols-7 gap-1 pb-1" aria-hidden="true">
@@ -101,7 +105,7 @@
                                 @disabled(! $reachable($cell))
                                 aria-label="{{ $spoken($cell, $date) }}" @if ($cell['isToday']) aria-current="date" @endif
                                 @class([
-                                    'flex min-h-24 min-w-0 flex-col items-stretch justify-start gap-1 rounded-lg border p-1.5 text-start',
+                                    'flex min-h-24 min-w-0 flex-col items-stretch justify-start gap-1 rounded-lg border p-1 text-start 2xl:p-1.5',
                                     'enabled:cursor-pointer enabled:hover:bg-zinc-50 dark:enabled:hover:bg-white/5',
                                     'focus:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                                     'border-zinc-200 dark:border-white/10' => ! $cell['isToday'],
@@ -124,11 +128,6 @@
             </div>
 
             {{-- Phones: only the days that have something, plus today --}}
-            @php
-                $listed = collect($this->weeks)->flatten(1)
-                    ->filter(fn (array $cell): bool => $cell['inMonth'] && ($cell['isToday'] || $chips($cell) !== []));
-                $hasAny = $listed->contains(fn (array $cell): bool => $chips($cell) !== []);
-            @endphp
             <div class="md:hidden">
                 <ul class="space-y-2">
                     @foreach ($listed as $cell)
@@ -157,16 +156,11 @@
                         </li>
                     @endforeach
                 </ul>
-
-                @if (! $hasAny)
-                    <div class="flex flex-col items-center gap-2 py-8 text-center">
-                        <flux:icon name="calendar-days" variant="outline" class="size-8 text-zinc-400" />
-                        <flux:text size="sm">{{ __('Nothing scheduled this month.') }}</flux:text>
-                    </div>
-                @endif
             </div>
-        </div>
-    </flux:card>
+        </flux:card>
+
+        @include('livewire.schedule.partials.month-panel')
+    </div>
 
     {{-- One day --}}
     <flux:modal name="schedule-day" class="w-[720px] max-w-[95vw]" x-on:close="$wire.day !== '' && $wire.closeDay()">
