@@ -75,3 +75,9 @@
 - Dates and times now follow Philippine time (`APP_TIMEZONE`, `Asia/Manila` by default), the same as the inventory system. They were 8 hours behind, so before 8 AM "today" and overdue dates could be a day off.
 - Tables no longer touch the edge of their card, and on phones each row's action buttons sit on the right without an "Actions" label.
 - Running the automated tests can no longer clear the local development database.
+
+## 2026-12-23
+
+### Changed
+
+- GitHub no longer counts the generated knowledge graph files in the project's language stats. Nothing changes in the app.
