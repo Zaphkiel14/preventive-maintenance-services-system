@@ -54,6 +54,13 @@ return [
             ],
         ],
 
+        'administration' => [
+            'label' => 'Administration',
+            'pages' => [
+                'users.index' => 'Users',
+            ],
+        ],
+
         'settings' => [
             'label' => 'Settings',
             'pages' => [

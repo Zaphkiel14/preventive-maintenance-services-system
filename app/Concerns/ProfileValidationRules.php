@@ -45,6 +45,8 @@ trait ProfileValidationRules
             'string',
             'email',
             'max:255',
+            // Reserved for integrations, which the users page hides.
+            'not_regex:/@service\.invalid$/i',
             $userId === null
                 ? Rule::unique(User::class)
                 : Rule::unique(User::class)->ignore($userId),

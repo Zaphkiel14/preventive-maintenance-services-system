@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\LimitFailedApiAuthentication;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -9,6 +10,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,6 +25,10 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['abilities' => CheckAbilities::class]);
+
+        // Every signed-in web request, Livewire updates included: a deactivated account is signed out, and a changed
+        // password ends the account's other sessions.
+        $middleware->web(append: [EnsureUserIsActive::class, AuthenticateSession::class]);
 
         // Middleware priority would otherwise run auth first, and its 401 would never reach the limiter.
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: LimitFailedApiAuthentication::class);

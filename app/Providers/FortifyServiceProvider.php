@@ -3,17 +3,27 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\ResetUserPassword;
+use App\Http\Middleware\EnsureUserIsActive;
+use App\Models\User;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\AuthenticateSession;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Illuminate\Support\Timebox;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Fortify;
 use Livewire\Livewire;
 
 class FortifyServiceProvider extends ServiceProvider
 {
+    /** The least time a failed sign in takes, as in SessionGuard. */
+    private const LOGIN_TIMEBOX_MICROSECONDS = 200_000;
+
     /**
      * Register any application services.
      */
@@ -28,19 +38,58 @@ class FortifyServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureActions();
+        $this->configureAuthentication();
         $this->configureViews();
         $this->configureRateLimiting();
         $this->configurePasswordConfirmation();
     }
 
     /**
-     * Require a recent password confirmation for Livewire requests from pages that require one.
+     * Re-run these on every Livewire request from a page that used them, so an open page can't keep firing actions
+     * after the password confirmation lapses, the account is deactivated or the password changes elsewhere.
      */
     private function configurePasswordConfirmation(): void
     {
         Livewire::addPersistentMiddleware([
             RequirePassword::class,
+            EnsureUserIsActive::class,
+            AuthenticateSession::class,
         ]);
+    }
+
+    /**
+     * Only active accounts may sign in. A wrong password gets the usual message whatever the account; that it is
+     * deactivated is said only to someone who knows the password. An unknown email still pays for one hash, and
+     * failures are padded, so neither can be told apart by time.
+     */
+    private function configureAuthentication(): void
+    {
+        Fortify::authenticateUsing(fn (Request $request): ?User => (new Timebox)->call(function (Timebox $timebox) use ($request): ?User {
+            $password = (string) $request->input('password');
+            $user = User::query()->where(Fortify::username(), (string) $request->input(Fortify::username()))->first();
+
+            if ($user === null) {
+                Hash::make($password);
+
+                return null;
+            }
+
+            if (! Hash::check($password, $user->password)) {
+                return null;
+            }
+
+            if (! $user->isActive()) {
+                throw ValidationException::withMessages([
+                    Fortify::username() => __('Your account has been deactivated. Contact an administrator.'),
+                ]);
+            }
+
+            // As SessionGuard::attempt() would have.
+            Auth::guard('web')->getProvider()->rehashPasswordIfRequired($user, ['password' => $password]);
+            $timebox->returnEarly();
+
+            return $user;
+        }, self::LOGIN_TIMEBOX_MICROSECONDS));
     }
 
     /**

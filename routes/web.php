@@ -11,6 +11,7 @@ use App\Livewire\ImsItemMappings;
 use App\Livewire\Maintenance;
 use App\Livewire\MaintenanceLogs;
 use App\Livewire\Schedule;
+use App\Livewire\Users;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => to_route(auth()->check() ? 'dashboard' : 'login'))->name('home');
@@ -36,6 +37,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::livewire('maintenance-logs/{log}/edit', MaintenanceLogs\Edit::class)->name('edit');
         Route::livewire('maintenance-logs/{log}', MaintenanceLogs\Show::class)->name('show');
         Route::get('maintenance-logs/{log}/document', MaintenanceLogDocumentController::class)->middleware('throttle:30,1')->name('document');
+    });
+
+    Route::middleware('can:manage-users')->name('users.')->group(function () {
+        Route::livewire('users', Users\Index::class)->name('index');
     });
 
     Route::middleware('can:manage-maintenance-setup')->name('equipment-types.')->group(function () {

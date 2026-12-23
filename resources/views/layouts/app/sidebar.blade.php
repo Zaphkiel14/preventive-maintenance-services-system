@@ -61,6 +61,12 @@
                 </flux:sidebar.item>
             </flux:sidebar.group>
             @endcan
+
+            @can('manage-users')
+            <flux:sidebar.item icon="users" :href="route('users.index')" wire:navigate.hover>
+                {{ __('Users') }}
+            </flux:sidebar.item>
+            @endcan
         </flux:sidebar.nav>
 
         <flux:spacer />

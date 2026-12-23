@@ -112,7 +112,7 @@ class VisitEdit extends Component
             return [];
         }
 
-        return User::query()->where('email', 'not like', '%@service.invalid')->orderBy('name')->pluck('name', 'id')->all();
+        return User::query()->people()->active()->orderBy('name')->pluck('name', 'id')->all();
     }
 
     /**

@@ -43,6 +43,14 @@ class UserFactory extends Factory
     }
 
     /**
+     * Indicate that the account has been deactivated.
+     */
+    public function deactivated(): static
+    {
+        return $this->state(['deactivated_at' => now()]);
+    }
+
+    /**
      * Indicate that the model's email address should be unverified.
      */
     public function unverified(): static

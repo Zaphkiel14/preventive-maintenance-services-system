@@ -82,8 +82,15 @@
 
 ## 2026-12-23
 
+### Added
+
+- A Users page for administrators. Add people, change their name, email, position and administrator access, and give them a temporary password. Search and filter by role and status, and see how many open visits and unfinished maintenance each person has.
+- Deactivate an account when someone leaves. They can no longer sign in, but their past records keep their name. If they have open visits, you choose who takes them over. You can reactivate the account later. There is always at least one active administrator.
+
 ### Changed
 
+- Changing a password now signs that account out everywhere else.
+- Only active people can be chosen as the technician of a visit.
 - The web address of the site now opens the dashboard, or the login page when you are signed out, instead of a placeholder page.
 - The Equipment types page shows how often each type is really serviced. This comes from its active checklist; the type's own default is used only while it has none. No due dates changed.
 - GitHub no longer counts the generated knowledge graph files in the project's language stats. Nothing changes in the app.

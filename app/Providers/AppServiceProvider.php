@@ -51,6 +51,8 @@ class AppServiceProvider extends ServiceProvider
         // The setup screens: equipment types, IMS item mapping and checklists (plus Sync now).
         Gate::define('manage-maintenance-setup', fn (User $user): bool => $user->is_admin);
 
+        Gate::define('manage-users', fn (User $user): bool => $user->is_admin && $user->isActive());
+
         // Per API token. Runs after auth:sanctum, so there is always a user with a token here.
         RateLimiter::for('registration-send', fn (Request $request): Limit => Limit::perMinute(10)
             ->by((string) $request->user()?->currentAccessToken()->getKey()));

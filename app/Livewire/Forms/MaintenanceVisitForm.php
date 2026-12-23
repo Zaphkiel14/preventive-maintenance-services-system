@@ -71,7 +71,8 @@ class MaintenanceVisitForm extends Form
         $this->visitId = $visit->id;
         $this->visit_on = $visit->visit_on->toDateString();
         $this->location = $visit->location ?? MaintenanceVisits::NO_OFFICE;
-        $this->assigned_to = (string) $visit->assigned_to;
+        // A deactivated technician can't keep it: the administrator has to pick someone else.
+        $this->assigned_to = $visit->assignee->isActive() ? (string) $visit->assigned_to : '';
         $this->note = $visit->note ?? '';
         $this->keepAvailable($this->waitingIds($visit));
     }
@@ -201,7 +202,7 @@ class MaintenanceVisitForm extends Form
         $this->validate([
             'visit_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:today', 'before_or_equal:'.today()->addMonthsNoOverflow(12)->endOfMonth()->toDateString()],
             'location' => ['required', 'string', 'max:255'],
-            'assigned_to' => ['required', 'integer', Rule::exists(User::class, 'id')->where(fn ($query) => $query->where('email', 'not like', '%@service.invalid'))],
+            'assigned_to' => ['required', 'integer', Rule::exists(User::class, 'id')->where(fn ($query) => $query->where('email', 'not like', '%'.User::SERVICE_DOMAIN)->whereNull('deactivated_at'))],
             'note' => ['nullable', 'string', 'max:1000'],
             'device_ids' => [$hasFinished ? 'present' : 'required', 'array'],
             'device_ids.*' => ['integer'],
@@ -220,6 +221,11 @@ class MaintenanceVisitForm extends Form
             if ($this->visitId !== null) {
                 $visit = MaintenanceVisits::query()->lockForUpdate()->findOrFail($this->visitId);
                 $this->authorizeChange($visit);
+            }
+
+            // After the devices and the visit: the technician may have been deactivated since validation.
+            if (! User::query()->active()->whereKey((int) $this->assigned_to)->lockForUpdate()->exists()) {
+                throw ValidationException::withMessages(['form.assigned_to' => __('Choose an active technician.')]);
             }
 
             if (array_diff($selected, $this->availableDevices()->modelKeys()) !== []) {

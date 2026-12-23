@@ -5,7 +5,9 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -20,6 +22,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property bool $is_admin
+ * @property Carbon|null $deactivated_at
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -45,13 +48,70 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'deactivated_at' => 'datetime',
         ];
     }
+
+    /** The domain of an integration's service users. */
+    public const SERVICE_DOMAIN = '@service.invalid';
 
     /** The address of an integration's service user. The .invalid domain can never receive mail. */
     public static function serviceEmail(string $slug): string
     {
-        return "{$slug}@service.invalid";
+        return $slug.self::SERVICE_DOMAIN;
+    }
+
+    public function isActive(): bool
+    {
+        return $this->deactivated_at === null;
+    }
+
+    public function isServiceAccount(): bool
+    {
+        return Str::endsWith(Str::lower($this->email), self::SERVICE_DOMAIN);
+    }
+
+    /**
+     * Accounts that can sign in.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->whereNull('deactivated_at');
+    }
+
+    /**
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeAdmins(Builder $query): Builder
+    {
+        return $query->where('is_admin', true);
+    }
+
+    /**
+     * Everyone but the service accounts.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopePeople(Builder $query): Builder
+    {
+        return $query->where('email', 'not like', '%'.self::SERVICE_DOMAIN);
+    }
+
+    /** @return HasMany<MaintenanceVisits, $this> */
+    public function assignedVisits(): HasMany
+    {
+        return $this->hasMany(MaintenanceVisits::class, 'assigned_to');
+    }
+
+    /** @return HasMany<MaintenanceLogs, $this> */
+    public function performedLogs(): HasMany
+    {
+        return $this->hasMany(MaintenanceLogs::class, 'performed_by');
     }
 
     /**
