@@ -115,6 +115,7 @@
         <flux:spacer />
 
         <div class="flex items-center gap-2">
+            <livewire:notification-bell />
             <x-theme-toggle />
             <x-header-user-menu />
         </div>

@@ -30,3 +30,6 @@ Schedule::command('pmss:refresh-due-dates')->dailyAt('02:00')->withoutOverlappin
 // ask for one through the API). Checking the sent ones keeps its own timer, so those calls never postpone it.
 Schedule::command('pmss:registrations --send')->everyFiveMinutes()->when(fn (): bool => app(RegistrationOutbox::class)->isSendDue())->withoutOverlapping();
 Schedule::command('pmss:registrations --poll')->everyFifteenMinutes()->withoutOverlapping();
+
+// The morning summary of visits and, for administrators, what has slipped. Also prunes old notices.
+Schedule::command('pmss:send-reminders')->dailyAt('07:00')->withoutOverlapping();

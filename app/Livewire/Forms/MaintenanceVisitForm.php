@@ -6,6 +6,7 @@ use App\Enums\MaintenanceVisitStatus;
 use App\Models\Devices;
 use App\Models\MaintenanceVisits;
 use App\Models\User;
+use App\Notifications\VisitAssigned;
 use App\Services\MaintenanceSchedule;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -212,7 +213,9 @@ class MaintenanceVisitForm extends Form
         $waiting = $visit === null ? [] : $this->waitingIds($visit);
         $locked = array_values(array_unique([...$selected, ...$waiting]));
 
-        return DB::transaction(function () use ($selected, $locked, $hasFinished): MaintenanceVisits {
+        $previousAssignee = null;
+
+        $saved = DB::transaction(function () use ($selected, $locked, $hasFinished, &$previousAssignee): MaintenanceVisits {
             // Devices first, in id order, so two saves can't both take one and can't deadlock.
             Devices::query()->withTrashed()->whereKey($locked)->orderBy('id')->lockForUpdate()->get(['id']);
 
@@ -221,6 +224,7 @@ class MaintenanceVisitForm extends Form
             if ($this->visitId !== null) {
                 $visit = MaintenanceVisits::query()->lockForUpdate()->findOrFail($this->visitId);
                 $this->authorizeChange($visit);
+                $previousAssignee = $visit->assigned_to;
             }
 
             // After the devices and the visit: the technician may have been deactivated since validation.
@@ -266,6 +270,14 @@ class MaintenanceVisitForm extends Form
 
             return $visit;
         });
+
+        $actor = Auth::user();
+
+        if ($actor !== null && $saved->assigned_to !== $previousAssignee) {
+            VisitAssigned::tell($saved->assignee()->firstOrFail(), $actor, collect([$saved]));
+        }
+
+        return $saved;
     }
 
     /** Only the person it is assigned to or an administrator, and only while something is left to do. */

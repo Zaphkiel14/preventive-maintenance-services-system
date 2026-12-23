@@ -6,6 +6,7 @@ use App\Models\Devices;
 use App\Models\MaintenanceVisitDevices;
 use App\Models\MaintenanceVisits;
 use App\Models\User;
+use App\Notifications\VisitAssigned;
 use App\Services\Users\UserAccessGuard;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -55,7 +56,9 @@ class UserDeactivationForm extends Form
             ->pluck('device_id')
             ->all();
 
-        return DB::transaction(function () use ($actor, $userId, $handOverTo, $deviceIds): User {
+        $handedOver = null;
+
+        $deactivated = DB::transaction(function () use ($actor, $userId, $handOverTo, $deviceIds, &$handedOver): User {
             Devices::query()->withTrashed()->whereKey($deviceIds)->orderBy('id')->lockForUpdate()->get(['id']);
 
             $guard = app(UserAccessGuard::class);
@@ -79,6 +82,7 @@ class UserDeactivationForm extends Form
                 }
 
                 MaintenanceVisits::query()->whereKey($visits->modelKeys())->update(['assigned_to' => $receiver->id]);
+                $handedOver = [$receiver, $visits];
             }
 
             if ($user->isActive()) {
@@ -88,5 +92,11 @@ class UserDeactivationForm extends Form
 
             return $user;
         }, attempts: 3);
+
+        if ($handedOver !== null) {
+            VisitAssigned::tell($handedOver[0], $actor, $handedOver[1]);
+        }
+
+        return $deactivated;
     }
 }

@@ -84,6 +84,9 @@
 
 ### Added
 
+- A bell in the header with your notices. Each morning at 7:00 you get one summary of your visits for today and tomorrow and any you missed. Administrators also see how much equipment is overdue and how many registrations IMS rejected. Days with nothing to report send nothing.
+- A notice as soon as someone else assigns a visit to you or hands theirs over.
+- Notices can also be emailed. This is off until `PMSS_MAIL_REMINDERS` is turned on, and it needs a mail server and a running queue worker. Notices are deleted after 90 days.
 - A Problems page. It lists equipment whose last maintenance found something failed or in need of replacement, maintenance that is pending and why, equipment left unserviceable, and the parts used. Start a follow-up from the list. A problem drops off once a later maintenance finds the item in order. Each list can be downloaded as PDF or Excel.
 - One button on each checklist page marks everything you haven't answered as in good order, so you only need to tap the exceptions. Answers you already gave don't change, and nothing is saved until you save.
 - Print a sheet for a planned visit, with the property number, serial number, room and custodian of each piece of equipment and a box to tick. The assigned technician and administrators can print it.

@@ -348,9 +348,9 @@
     "semantic_hash": ""
   },
   "resources/views/layouts/app/sidebar.blade.php": {
-    "mtime": 1798011065.069607,
-    "seen": 1798011074.795765,
-    "ast_hash": "2d3a92f32072d4e7a16609399268270a",
+    "mtime": 1798011952.816991,
+    "seen": 1798011964.7085922,
+    "ast_hash": "1a26796a01a5bf98f607e9da698965bf",
     "semantic_hash": ""
   },
   "resources/views/layouts/auth.blade.php": {
@@ -432,9 +432,9 @@
     "semantic_hash": ""
   },
   "routes/console.php": {
-    "mtime": 1797996229.9719725,
-    "seen": 1797997073.3871825,
-    "ast_hash": "80b7ec4db37c61e159f9267fb56dd65d",
+    "mtime": 1798011683.0139427,
+    "seen": 1798011922.9024253,
+    "ast_hash": "4b8e481363f530bc2ce7ee0ecc766389",
     "semantic_hash": ""
   },
   "routes/settings.php": {
@@ -516,9 +516,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1798011007.8649566,
-    "seen": 1798011074.7959223,
-    "ast_hash": "d3931440894c7e0400e04756241be5a7",
+    "mtime": 1798011976.8633184,
+    "seen": 1798012038.0124009,
+    "ast_hash": "b9ef23e819c1ecf593d961fdea997341",
     "semantic_hash": ""
   },
   "ONBOARDING.md": {
@@ -1932,9 +1932,9 @@
     "semantic_hash": ""
   },
   "app/Livewire/Forms/MaintenanceVisitForm.php": {
-    "mtime": 1798008631.034135,
-    "seen": 1798008906.9501352,
-    "ast_hash": "56917f1929ce995f5e857e310cce1e7d",
+    "mtime": 1798011683.0393927,
+    "seen": 1798011922.9021463,
+    "ast_hash": "06b72a24c1dda8ae373a87c1795e5f42",
     "semantic_hash": ""
   },
   "app/Livewire/Schedule/Index.php": {
@@ -2088,9 +2088,9 @@
     "semantic_hash": ""
   },
   "app/Livewire/Forms/UserDeactivationForm.php": {
-    "mtime": 1798008843.0562768,
-    "seen": 1798008906.9501393,
-    "ast_hash": "1a57d48db64c4fc50f21a705ca431f28",
+    "mtime": 1798011683.0628047,
+    "seen": 1798011922.9021487,
+    "ast_hash": "8c6dfb5700b2e9360b4d61a85accb6d2",
     "semantic_hash": ""
   },
   "app/Livewire/Forms/UserForm.php": {
@@ -2289,6 +2289,72 @@
     "mtime": 1798011255.7348132,
     "seen": 1798011418.5606103,
     "ast_hash": "fe3d06796b1486f393d5fd8b5d5049a4",
+    "semantic_hash": ""
+  },
+  "app/Console/Commands/SendReminders.php": {
+    "mtime": 1798011682.764722,
+    "seen": 1798011922.902069,
+    "ast_hash": "0b3472e220213acaf3d286e76e846644",
+    "semantic_hash": ""
+  },
+  "app/Livewire/NotificationBell.php": {
+    "mtime": 1798011727.3060217,
+    "seen": 1798011922.9021592,
+    "ast_hash": "c4adbdee52f20d09b982eec9c4b01289",
+    "semantic_hash": ""
+  },
+  "app/Notifications/DailySummary.php": {
+    "mtime": 1798011682.6489756,
+    "seen": 1798011922.90219,
+    "ast_hash": "f43203cc79ec70c5105eaddfc5e1526c",
+    "semantic_hash": ""
+  },
+  "app/Notifications/Reminder.php": {
+    "mtime": 1798011682.5859704,
+    "seen": 1798011922.9021914,
+    "ast_hash": "981510747eef201a9aa4987dee489ab0",
+    "semantic_hash": ""
+  },
+  "app/Notifications/VisitAssigned.php": {
+    "mtime": 1798011682.708262,
+    "seen": 1798011922.9021924,
+    "ast_hash": "fde02f641717c1d9e7b08b55afd6db04",
+    "semantic_hash": ""
+  },
+  "config/pmss.php": {
+    "mtime": 1798011682.5178447,
+    "seen": 1798011922.9022331,
+    "ast_hash": "7bd002173fb8beb813adfcd8fd984018",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_12_23_154121_create_notifications_table.php": {
+    "mtime": 1798011681.1450782,
+    "seen": 1798011922.9022844,
+    "ast_hash": "fd396841759fbd5474246c762ebef18b",
+    "semantic_hash": ""
+  },
+  "resources/views/livewire/notification-bell.blade.php": {
+    "mtime": 1798012035.1208534,
+    "seen": 1798012038.012289,
+    "ast_hash": "043882d36f94d1a373bda1275c80749e",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Notifications/NotificationBellTest.php": {
+    "mtime": 1798012009.0370543,
+    "seen": 1798012038.0123713,
+    "ast_hash": "59e96827c709cbb865ee0f6dbe8e5750",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Notifications/SendRemindersTest.php": {
+    "mtime": 1798012232.8483925,
+    "seen": 1798012415.8461154,
+    "ast_hash": "900b96ec6e16adf99e646cf00abb4746",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Notifications/VisitAssignedTest.php": {
+    "mtime": 1798012008.9488418,
+    "seen": 1798012038.0123734,
+    "ast_hash": "14e384d4d63dfed1584d85c007a85d91",
     "semantic_hash": ""
   },
   "package-lock.json": {
