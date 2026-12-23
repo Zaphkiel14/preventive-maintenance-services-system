@@ -14,6 +14,7 @@ use App\Models\ChecklistTemplates;
 use App\Models\Devices;
 use App\Models\MaintenanceLogItems;
 use App\Models\MaintenanceLogs;
+use App\Models\MaintenanceVisitDevices;
 use App\Services\MaintenanceSchedule;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -277,6 +278,8 @@ class MaintenanceLogForm extends Form
 
             // To the minute, like the start time, so a log finished in the minute it started is not "before" it.
             $performedAt = blank($this->performed_at) ? CarbonImmutable::now()->startOfMinute() : CarbonImmutable::parse($this->performed_at);
+            $dueBefore = $device->next_maintenance_due_on?->toDateString();
+            $firstService = $device->isNeverServiced();
             $nextDue = app(MaintenanceSchedule::class)->recordCompletion($device, $log->kind, $performedAt);
 
             $log->update([
@@ -285,6 +288,17 @@ class MaintenanceLogForm extends Form
                 'next_due_on' => $nextDue?->toDateString(),
                 'conducted_by_name' => $log->performer->name,
             ]);
+
+            // Only a scheduled service that counted towards the schedule settles a planned visit, whoever did the work:
+            // one that moved the due date, or the first one, which may land on the date already set. The new date must
+            // also be ahead: a record so old that the equipment is still due leaves the visit waiting, as do a follow-up
+            // and a paper record entered after a later service.
+            if ($log->kind === MaintenanceKind::Scheduled
+                && ($firstService || $nextDue?->toDateString() !== $dueBefore)
+                && $nextDue?->greaterThan(today())) {
+                MaintenanceVisitDevices::query()->where('device_id', $device->id)->whereNull('maintenance_log_id')
+                    ->update(['maintenance_log_id' => $log->id]);
+            }
 
             return $log->refresh();
         });

@@ -6,6 +6,7 @@ use App\Enums\DeviceSource;
 use App\Enums\ImsDocumentStatus;
 use App\Enums\MaintenanceBlocker;
 use App\Enums\MaintenanceLogStatus;
+use App\Enums\MaintenanceWorkFilter;
 use App\Enums\RegistrationStatus;
 use Database\Factories\DevicesFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -138,6 +139,12 @@ class Devices extends Model
         return $this->hasMany(MaintenanceLogs::class, 'device_id');
     }
 
+    /** @return HasMany<MaintenanceVisitDevices, $this> */
+    public function visitDevices(): HasMany
+    {
+        return $this->hasMany(MaintenanceVisitDevices::class, 'device_id');
+    }
+
     /**
      * The most recent completed maintenance log.
      *
@@ -220,6 +227,42 @@ class Devices extends Model
                             ->whereHas('itemTypeMapping.equipmentType', fn (Builder $type) => $type->where('is_active', true));
                     });
             });
+    }
+
+    /**
+     * The maintenance work list: loggable devices, plus any with unfinished work.
+     *
+     * @param  Builder<Devices>  $query
+     * @return Builder<Devices>
+     */
+    public function scopeWorkList(Builder $query): Builder
+    {
+        return $query->where(function (Builder $query): void {
+            $query->where(fn (Builder $query) => $query->loggable())
+                ->orWhereHas('maintenanceLogs', fn (Builder $log) => $log->open());
+        });
+    }
+
+    /**
+     * One tab of the work list. Overdue means due before today; read-only units are never overdue or due soon.
+     *
+     * @param  Builder<Devices>  $query
+     * @return Builder<Devices>
+     */
+    public function scopeWithWorkStatus(Builder $query, MaintenanceWorkFilter $filter): Builder
+    {
+        $today = today();
+
+        return match ($filter) {
+            MaintenanceWorkFilter::All => $query,
+            MaintenanceWorkFilter::Overdue => $query->serviceable()->whereDate('next_maintenance_due_on', '<', $today),
+            MaintenanceWorkFilter::DueSoon => $query->serviceable()
+                ->whereDate('next_maintenance_due_on', '>=', $today)
+                ->whereDate('next_maintenance_due_on', '<=', $today->addDays(MaintenanceWorkFilter::DUE_SOON_DAYS)),
+            MaintenanceWorkFilter::NeverServiced => $query->whereNull('maintenance_cycle_started_on'),
+            MaintenanceWorkFilter::InProgress => $query->whereHas('maintenanceLogs', fn (Builder $log) => $log->where('status', MaintenanceLogStatus::Draft)),
+            MaintenanceWorkFilter::Pending => $query->whereHas('maintenanceLogs', fn (Builder $log) => $log->where('status', MaintenanceLogStatus::Pending)),
+        };
     }
 
     /**

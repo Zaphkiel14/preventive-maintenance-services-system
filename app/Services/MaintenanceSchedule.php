@@ -6,9 +6,11 @@ use App\Enums\MaintenanceFrequency;
 use App\Enums\MaintenanceKind;
 use App\Models\ChecklistTemplates;
 use App\Models\Devices;
+use App\Models\EquipmentTypes;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection as SupportCollection;
 
 /**
  * The only place maintenance due dates are worked out.
@@ -39,6 +41,89 @@ class MaintenanceSchedule
         $due = $device->next_maintenance_due_on;
 
         return $due === null ? null : CarbonImmutable::instance($due)->subMonthsNoOverflow($this->interval($device)->months())->startOfDay();
+    }
+
+    /**
+     * The interval of every equipment type, keyed by type id, as interval() works it out: for lists, where asking per
+     * device would be a query each.
+     *
+     * @return SupportCollection<int, MaintenanceFrequency>
+     */
+    public function frequencies(): SupportCollection
+    {
+        $checklists = ChecklistTemplates::query()->where('is_active', true)->has('items')->orderByDesc('version')->get()
+            ->unique('equipment_type_id')
+            ->pluck('frequency', 'equipment_type_id');
+
+        return EquipmentTypes::query()->get()->toBase()->mapWithKeys(fn (EquipmentTypes $type): array => [
+            $type->id => $checklists->get($type->id) ?? $type->default_frequency,
+        ]);
+    }
+
+    /**
+     * Whether a scheduled maintenance may be done on $on: never serviced, or the current period has begun by then. The
+     * device needs equipmentType and itemTypeMapping.equipmentType loaded; $frequencies comes from frequencies().
+     *
+     * @param  SupportCollection<int, MaintenanceFrequency>  $frequencies
+     */
+    public function periodHasBegun(Devices $device, CarbonImmutable $on, SupportCollection $frequencies): bool
+    {
+        $due = $device->next_maintenance_due_on;
+
+        if ($device->isNeverServiced() || $due === null) {
+            return true;
+        }
+
+        $interval = $frequencies->get($device->resolvedEquipmentType()->id ?? 0) ?? MaintenanceFrequency::Quarterly;
+
+        return $on->greaterThanOrEqualTo(CarbonImmutable::instance($due)->subMonthsNoOverflow($interval->months())->startOfDay());
+    }
+
+    /**
+     * How many of $devices are expected on each day from $from to $to in the cycles after their current due date. Only
+     * dates after both today and that due date count, as a completion would set them. A never-serviced device is
+     * projected from its first due date.
+     *
+     * @param  Builder<Devices>  $devices
+     * @return array<string, int> keyed Y-m-d
+     */
+    public function expectedDates(Builder $devices, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $today = CarbonImmutable::today();
+
+        if ($to->lessThanOrEqualTo($today)) {
+            return [];
+        }
+
+        $frequencies = $this->frequencies();
+
+        // One query, then one projection for each distinct cycle rather than each device.
+        $groups = $devices->whereNotNull('next_maintenance_due_on')
+            ->select(['maintenance_cycle_started_on', 'next_maintenance_due_on'])
+            ->selectRaw('coalesce(devices.equipment_type_id, (select ims_item_type_mappings.equipment_type_id from ims_item_type_mappings '
+                .'where ims_item_type_mappings.ims_inventory_item_id = devices.ims_inventory_item_id)) as resolved_type_id')
+            ->toBase()
+            ->get()
+            ->countBy(fn (object $row): string => substr((string) ($row->maintenance_cycle_started_on ?? $row->next_maintenance_due_on), 0, 10)
+                .'|'.substr((string) $row->next_maintenance_due_on, 0, 10).'|'.(int) $row->resolved_type_id);
+
+        $expected = [];
+
+        foreach ($groups as $key => $total) {
+            [$start, $due, $typeId] = explode('|', (string) $key);
+            $months = ($frequencies->get((int) $typeId) ?? MaintenanceFrequency::Quarterly)->months();
+            $anchor = CarbonImmutable::parse($start)->startOfDay();
+            $floor = CarbonImmutable::parse($due)->startOfDay()->max($today);
+
+            // Counted from the anchor each time, as in recordCompletion().
+            for ($step = 1; ($date = $anchor->addMonthsNoOverflow($step * $months))->lessThanOrEqualTo($to); $step++) {
+                if ($date->greaterThan($floor) && $date->greaterThanOrEqualTo($from)) {
+                    $expected[$date->toDateString()] = ($expected[$date->toDateString()] ?? 0) + $total;
+                }
+            }
+        }
+
+        return $expected;
     }
 
     /**

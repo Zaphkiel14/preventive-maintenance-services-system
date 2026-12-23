@@ -243,3 +243,39 @@ describe('due scope', function () {
         expect(Devices::query()->due()->pluck('id')->sort()->values()->all())->toBe([$due->id, $paper->id]);
     });
 });
+
+describe('expected later dates', function () {
+    function expectedBetween(string $from, string $to): array
+    {
+        $dates = app(MaintenanceSchedule::class)->expectedDates(Devices::query(), CarbonImmutable::parse($from), CarbonImmutable::parse($to));
+        ksort($dates);
+
+        return $dates;
+    }
+
+    it('counts the cycles after the current due date, from the anchor', function () {
+        deviceInCycle(MaintenanceFrequency::Quarterly, '2026-01-31', '2026-04-30');
+        deviceInCycle(MaintenanceFrequency::Quarterly, '2026-01-31', '2026-04-30');
+
+        expect(expectedBetween('2026-03-01', '2027-01-31'))->toBe(['2026-07-31' => 2, '2026-10-31' => 2, '2027-01-31' => 2]);
+    });
+
+    it('starts after today for equipment that is overdue', function () {
+        deviceInCycle(MaintenanceFrequency::Monthly, '2025-11-05', '2025-12-05');
+
+        expect(expectedBetween('2026-01-01', '2026-05-31'))->toBe(['2026-04-05' => 1, '2026-05-05' => 1]);
+    });
+
+    it('has nothing for a range that ends today or earlier', function () {
+        deviceInCycle(MaintenanceFrequency::Monthly, '2025-01-05', '2026-02-05');
+
+        expect(expectedBetween('2026-01-01', '2026-03-10'))->toBe([]);
+    });
+
+    it('takes each device\'s own interval, and that of a mapped type', function () {
+        deviceInCycle(MaintenanceFrequency::SemiAnnual, '2026-01-15', '2026-07-15');
+        Devices::factory()->mapped(typeEvery(MaintenanceFrequency::Monthly))->create(['next_maintenance_due_on' => '2026-12-01']);
+
+        expect(expectedBetween('2027-01-01', '2027-02-28'))->toBe(['2027-01-01' => 1, '2027-01-15' => 1, '2027-02-01' => 1]);
+    });
+});

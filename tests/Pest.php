@@ -261,3 +261,19 @@ function pdfPageCount(string $pdf): int
 {
     return preg_match_all('#/Type\s*/Page\b#', $pdf);
 }
+
+/**
+ * A device that can be serviced: of an active type with an active checklist. Pass the same type to share it. Give it a
+ * `maintenance_cycle_started_on` to make it serviced before.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function serviceableDevice(array $attributes = [], ?EquipmentTypes $type = null): Devices
+{
+    if ($type === null) {
+        $type = EquipmentTypes::factory()->create();
+        ChecklistTemplates::factory()->withItems()->create(['equipment_type_id' => $type->id, 'is_active' => true]);
+    }
+
+    return Devices::factory()->mapped($type)->create(['location' => 'Records Office', ...$attributes]);
+}

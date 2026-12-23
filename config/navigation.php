@@ -40,6 +40,7 @@ return [
             'label' => 'Maintenance',
             'pages' => [
                 'maintenance.index' => 'Maintenance',
+                'schedule.index' => 'Schedule',
             ],
         ],
 

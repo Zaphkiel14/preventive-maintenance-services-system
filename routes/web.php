@@ -3,18 +3,24 @@
 use App\Http\Controllers\ChecklistTemplateDocumentController;
 use App\Http\Controllers\MaintenanceLogDocumentController;
 use App\Livewire\ChecklistTemplates;
+use App\Livewire\Dashboard;
 use App\Livewire\Devices;
 use App\Livewire\DocumentSettings;
 use App\Livewire\EquipmentTypes;
 use App\Livewire\ImsItemMappings;
 use App\Livewire\Maintenance;
 use App\Livewire\MaintenanceLogs;
+use App\Livewire\Schedule;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::view('dashboard', 'dashboard')->name('dashboard');
+    Route::livewire('dashboard', Dashboard::class)->name('dashboard');
+
+    Route::name('schedule.')->group(function () {
+        Route::livewire('schedule', Schedule\Index::class)->name('index');
+    });
 
     Route::name('devices.')->group(function () {
         Route::livewire('devices', Devices\Index::class)->name('index');

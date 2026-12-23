@@ -4,6 +4,10 @@
 
 ### Added
 
+- A real dashboard instead of the empty placeholder. It shows how much equipment is overdue, due in 30 days, in progress and pending, your own unfinished maintenance and visits, the most overdue equipment, the next 7 days, how much is on schedule, maintenance completed per month and the offices with the most overdue equipment. Administrators also see setup issues, such as devices without an equipment type.
+- A Schedule page with a month calendar of what is overdue, due, planned, done and expected in later cycles. Open a day to see its equipment by office and start, continue or view its maintenance. Filter it by office and equipment type, or show only your own planned visits.
+- Plan visits from the Schedule page: pick a day, an office and its equipment, and add a note. You plan and change your own visits; administrators can do so for anyone. Planning never changes a due date, and you are warned when equipment would be serviced late. A visit is ticked off as its maintenance is completed, and one that was missed can be moved to another day.
+
 - A Maintenance page that lists the equipment to service, with tabs for overdue, due soon (30 days), never serviced, in progress and pending. Filter it by office and equipment type, search it, and start or continue a maintenance from the list.
 - Every maintenance now has its own number, such as PM-2026-00001, and a full page with its schedule, the equipment, the checklist and the result.
 - Save a maintenance as pending when it can't be finished. Give a reason by typing it or tapping a common one. The answers are kept, and the equipment stays due until the maintenance is completed.

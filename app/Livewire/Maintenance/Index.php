@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Maintenance;
 
-use App\Enums\MaintenanceLogStatus;
 use App\Enums\MaintenanceWorkFilter;
 use App\Livewire\Concerns\SortsDevices;
 use App\Livewire\Concerns\SortsTable;
@@ -71,7 +70,7 @@ class Index extends Component
     #[Computed]
     public function devices(): LengthAwarePaginator
     {
-        $query = $this->applyStatus($this->filtered(), MaintenanceWorkFilter::tryFrom($this->status) ?? MaintenanceWorkFilter::All)
+        $query = $this->filtered()->withWorkStatus(MaintenanceWorkFilter::tryFrom($this->status) ?? MaintenanceWorkFilter::All)
             ->with(['equipmentType', 'itemTypeMapping.equipmentType', 'openLog.performer', 'latestCompletedLog']);
 
         $column = $this->sortColumn();
@@ -92,7 +91,7 @@ class Index extends Component
         $counts = [];
 
         foreach (MaintenanceWorkFilter::cases() as $filter) {
-            $counts[$filter->value] = $this->applyStatus($this->filtered(), $filter)->count();
+            $counts[$filter->value] = $this->filtered()->withWorkStatus($filter)->count();
         }
 
         return $counts;
@@ -116,7 +115,7 @@ class Index extends Component
     #[Computed]
     public function locations(): array
     {
-        return $this->listed()->whereNotNull('location')->distinct()->orderBy('location')->pluck('location')->map(fn (mixed $location): string => (string) $location)->values()->all();
+        return Devices::query()->workList()->whereNotNull('location')->distinct()->orderBy('location')->pluck('location')->map(fn (mixed $location): string => (string) $location)->values()->all();
     }
 
     /**
@@ -140,45 +139,12 @@ class Index extends Component
         return view('livewire.maintenance.index', ['filters' => MaintenanceWorkFilter::cases()]);
     }
 
-    /**
-     * Loggable devices, plus any with unfinished work.
-     *
-     * @return Builder<Devices>
-     */
-    private function listed(): Builder
-    {
-        return Devices::query()->where(function (Builder $query): void {
-            $query->where(fn (Builder $query) => $query->loggable())
-                ->orWhereHas('maintenanceLogs', fn (Builder $log) => $log->open());
-        });
-    }
-
     /** @return Builder<Devices> */
     private function filtered(): Builder
     {
-        return $this->listed()
+        return Devices::query()->workList()
             ->matching($this->search)
             ->when($this->location !== '', fn (Builder $query) => $query->where('location', $this->location))
             ->when($this->equipmentTypeId !== '', fn (Builder $query) => $query->ofResolvedType((int) $this->equipmentTypeId));
-    }
-
-    /**
-     * @param  Builder<Devices>  $query
-     * @return Builder<Devices>
-     */
-    private function applyStatus(Builder $query, MaintenanceWorkFilter $filter): Builder
-    {
-        $today = today();
-
-        return match ($filter) {
-            MaintenanceWorkFilter::All => $query,
-            MaintenanceWorkFilter::Overdue => $query->serviceable()->whereDate('next_maintenance_due_on', '<', $today),
-            MaintenanceWorkFilter::DueSoon => $query->serviceable()
-                ->whereDate('next_maintenance_due_on', '>=', $today)
-                ->whereDate('next_maintenance_due_on', '<=', $today->addDays(MaintenanceWorkFilter::DUE_SOON_DAYS)),
-            MaintenanceWorkFilter::NeverServiced => $query->whereNull('maintenance_cycle_started_on'),
-            MaintenanceWorkFilter::InProgress => $query->whereHas('maintenanceLogs', fn (Builder $log) => $log->where('status', MaintenanceLogStatus::Draft)),
-            MaintenanceWorkFilter::Pending => $query->whereHas('maintenanceLogs', fn (Builder $log) => $log->where('status', MaintenanceLogStatus::Pending)),
-        };
     }
 }
