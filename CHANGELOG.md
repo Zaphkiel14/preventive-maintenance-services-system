@@ -84,6 +84,8 @@
 
 ### Added
 
+- A Records page that lists every maintenance. Search it, and filter by date, status, kind, office, equipment type and technician. Download the list as PDF or Excel.
+- A Reports page for a month or up to 12 months. It shows how much scheduled maintenance was due, done on time, done late, not done and still to come, with the completion rate, by office, equipment type and technician. Download it as PDF or Excel.
 - A Users page for administrators. Add people, change their name, email, position and administrator access, and give them a temporary password. Search and filter by role and status, and see how many open visits and unfinished maintenance each person has.
 - Deactivate an account when someone leaves. They can no longer sign in, but their past records keep their name. If they have open visits, you choose who takes them over. You can reactivate the account later. There is always at least one active administrator.
 

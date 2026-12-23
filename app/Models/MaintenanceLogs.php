@@ -183,6 +183,54 @@ class MaintenanceLogs extends Model
     }
 
     /**
+     * The one date a record is listed and filtered by: when it was finished, else cancelled, else set aside, else
+     * started. recordedAt() is the same rule in PHP. The status decides, as a cancelled log may carry a finish time.
+     */
+    private const RECORDED_AT_SQL = "coalesce(case maintenance_logs.status when 'completed' then maintenance_logs.performed_at "
+        ."when 'cancelled' then maintenance_logs.cancelled_at when 'pending' then maintenance_logs.pending_at end, "
+        .'maintenance_logs.started_at, maintenance_logs.created_at)';
+
+    public function recordedAt(): ?CarbonInterface
+    {
+        return $this->closedAt()
+            ?? ($this->status === MaintenanceLogStatus::Pending ? $this->pending_at : null)
+            ?? $this->started_at
+            ?? $this->created_at;
+    }
+
+    /**
+     * Records dated on or after the day (Y-m-d).
+     *
+     * @param  Builder<MaintenanceLogs>  $query
+     * @return Builder<MaintenanceLogs>
+     */
+    public function scopeRecordedFrom(Builder $query, string $day): Builder
+    {
+        return $query->whereRaw('date('.self::RECORDED_AT_SQL.') >= ?', [$day]);
+    }
+
+    /**
+     * Records dated on or before the day (Y-m-d), the whole day included.
+     *
+     * @param  Builder<MaintenanceLogs>  $query
+     * @return Builder<MaintenanceLogs>
+     */
+    public function scopeRecordedTo(Builder $query, string $day): Builder
+    {
+        return $query->whereRaw('date('.self::RECORDED_AT_SQL.') <= ?', [$day]);
+    }
+
+    /**
+     * @param  Builder<MaintenanceLogs>  $query
+     * @param  'asc'|'desc'  $direction
+     * @return Builder<MaintenanceLogs>
+     */
+    public function scopeOrderByRecordedAt(Builder $query, string $direction = 'desc'): Builder
+    {
+        return $query->orderByRaw(self::RECORDED_AT_SQL.($direction === 'asc' ? ' asc' : ' desc'));
+    }
+
+    /**
      * Completed or cancelled.
      *
      * @param  Builder<MaintenanceLogs>  $query

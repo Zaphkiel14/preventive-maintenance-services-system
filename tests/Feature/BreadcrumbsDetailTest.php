@@ -15,7 +15,7 @@ it('names the device in the breadcrumbs of its page, escaped', function () {
 });
 
 it('uses fixed labels for detail pages without a named model', function () {
-    expect(array_column(Breadcrumbs::for('maintenance-logs.show'), 'label'))->toBe(['Dashboard', 'Devices', 'Maintenance log']);
+    expect(array_column(Breadcrumbs::for('maintenance-logs.show'), 'label'))->toBe(['Dashboard', 'Records', 'Maintenance log']);
 });
 
 it('lists the maintenance setup pages in the dropdown only for administrators', function () {

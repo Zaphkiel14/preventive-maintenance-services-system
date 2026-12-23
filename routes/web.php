@@ -10,6 +10,7 @@ use App\Livewire\EquipmentTypes;
 use App\Livewire\ImsItemMappings;
 use App\Livewire\Maintenance;
 use App\Livewire\MaintenanceLogs;
+use App\Livewire\Reports;
 use App\Livewire\Schedule;
 use App\Livewire\Users;
 use Illuminate\Support\Facades\Route;
@@ -33,10 +34,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     Route::name('maintenance-logs.')->group(function () {
+        Route::livewire('maintenance-logs', MaintenanceLogs\Index::class)->name('index');
         Route::livewire('devices/{device}/maintenance/new', MaintenanceLogs\Create::class)->name('create');
         Route::livewire('maintenance-logs/{log}/edit', MaintenanceLogs\Edit::class)->name('edit');
         Route::livewire('maintenance-logs/{log}', MaintenanceLogs\Show::class)->name('show');
         Route::get('maintenance-logs/{log}/document', MaintenanceLogDocumentController::class)->middleware('throttle:30,1')->name('document');
+    });
+
+    Route::name('reports.')->group(function () {
+        Route::livewire('reports', Reports\Index::class)->name('index');
     });
 
     Route::middleware('can:manage-users')->name('users.')->group(function () {

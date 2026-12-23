@@ -348,9 +348,9 @@
     "semantic_hash": ""
   },
   "resources/views/layouts/app/sidebar.blade.php": {
-    "mtime": 1798008894.7208464,
-    "seen": 1798008906.9505,
-    "ast_hash": "026a8c6f8a3e37850c43cf459ac1dd8a",
+    "mtime": 1798009889.7183743,
+    "seen": 1798009900.2752323,
+    "ast_hash": "d827bb6f9bb13f8649927d13f723c26b",
     "semantic_hash": ""
   },
   "resources/views/layouts/auth.blade.php": {
@@ -444,9 +444,9 @@
     "semantic_hash": ""
   },
   "routes/web.php": {
-    "mtime": 1798008631.0422812,
-    "seen": 1798008906.950609,
-    "ast_hash": "e219b95005797116f0b116e5b991a80a",
+    "mtime": 1798009471.6408763,
+    "seen": 1798009816.9868765,
+    "ast_hash": "2a1dceaa89c54888f9a42d68bb359115",
     "semantic_hash": ""
   },
   "tests/Feature/Auth/AuthenticationTest.php": {
@@ -516,9 +516,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1798009173.679434,
-    "seen": 1798009333.3348212,
-    "ast_hash": "eea7e4c4cf8f136e5e767e4767a62fdc",
+    "mtime": 1798009849.1297305,
+    "seen": 1798009900.2754653,
+    "ast_hash": "083792ec17ed183e31fa8e2a40a7a5ed",
     "semantic_hash": ""
   },
   "ONBOARDING.md": {
@@ -594,9 +594,9 @@
     "semantic_hash": ""
   },
   "config/navigation.php": {
-    "mtime": 1798008631.044801,
-    "seen": 1798008906.9502876,
-    "ast_hash": "d34c15091ae2a0e5494f46be3f644c8f",
+    "mtime": 1798009471.6629364,
+    "seen": 1798009816.9866939,
+    "ast_hash": "939a542be89e54ba8a014acb8f86aa45",
     "semantic_hash": ""
   },
   "resources/js/chart.js": {
@@ -900,9 +900,9 @@
     "semantic_hash": ""
   },
   "app/Models/MaintenanceLogs.php": {
-    "mtime": 1797996229.7574947,
-    "seen": 1797997073.3869498,
-    "ast_hash": "189fd3977a86c7735e8c4d89d24e38d1",
+    "mtime": 1798009471.6230218,
+    "seen": 1798009816.986652,
+    "ast_hash": "fcebd9dcdb1fd0cfa1ca10830d157f36",
     "semantic_hash": ""
   },
   "app/Models/RegistrationRequests.php": {
@@ -1350,9 +1350,9 @@
     "semantic_hash": ""
   },
   "tests/Feature/BreadcrumbsDetailTest.php": {
-    "mtime": 1797922593.309449,
-    "seen": 1797922905.4292538,
-    "ast_hash": "ac40ebded7e3f07bc0aae19b2213cd61",
+    "mtime": 1798009894.1847484,
+    "seen": 1798009900.2753603,
+    "ast_hash": "9033f91632261228142edeb1bc9ab49f",
     "semantic_hash": ""
   },
   "tests/Feature/Security/ImsTokenLeakTest.php": {
@@ -2169,6 +2169,54 @@
     "mtime": 1798008974.3436215,
     "seen": 1798009076.060582,
     "ast_hash": "109e4b3083045d42220866f28e768534",
+    "semantic_hash": ""
+  },
+  "app/Livewire/MaintenanceLogs/Index.php": {
+    "mtime": 1798009471.3249502,
+    "seen": 1798009816.9866245,
+    "ast_hash": "6662da4f59a82fc5799380761e1d4426",
+    "semantic_hash": ""
+  },
+  "app/Livewire/Reports/Index.php": {
+    "mtime": 1798009983.4061947,
+    "seen": 1798010152.1618993,
+    "ast_hash": "bc15dab484bf956881bc870f9ce8c2ec",
+    "semantic_hash": ""
+  },
+  "app/Services/MaintenanceReport.php": {
+    "mtime": 1798009644.1946182,
+    "seen": 1798009816.986669,
+    "ast_hash": "aa9920c6a58757db3a16706975b40c5a",
+    "semantic_hash": ""
+  },
+  "resources/views/livewire/maintenance-logs/index.blade.php": {
+    "mtime": 1798009948.9189906,
+    "seen": 1798009957.9422498,
+    "ast_hash": "b132457981129fd22c4642398953b7a3",
+    "semantic_hash": ""
+  },
+  "resources/views/livewire/reports/index.blade.php": {
+    "mtime": 1798009908.270957,
+    "seen": 1798009957.9422708,
+    "ast_hash": "2465a5b3a6e6ced528bf4aa5861aab23",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Livewire/MaintenanceLogs/MaintenanceRecordsTest.php": {
+    "mtime": 1798010166.6404388,
+    "seen": 1798010208.381609,
+    "ast_hash": "0bdc5a3e58eae10cc953e221b4f8dc67",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Livewire/Reports/ReportsTest.php": {
+    "mtime": 1798010353.3888216,
+    "seen": 1798010516.9819224,
+    "ast_hash": "27e8a211a2ec22156abfd00e6fc8b198",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Services/MaintenanceReportTest.php": {
+    "mtime": 1798009894.374483,
+    "seen": 1798009900.2754452,
+    "ast_hash": "ccf36d5940ac529ae3412123cce1627e",
     "semantic_hash": ""
   },
   "package-lock.json": {
