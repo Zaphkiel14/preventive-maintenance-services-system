@@ -231,27 +231,43 @@ it('retires nothing when a later page of a full sync fails', function () {
     $device = Devices::factory()->create(['ims_property_line_id' => 900, 'last_synced_at' => now()->subDay()]);
     Http::fake([
         'https://ims.test/api/v1/ict-items*' => Http::response(['data' => [], 'next_page_url' => null]),
-        'https://ims.test/api/v1/ict-properties?page=2' => Http::response([], 500),
+        'https://ims.test/api/v1/ict-properties?page=2*' => Http::response([], 500),
         'https://ims.test/api/v1/ict-properties*' => Http::response(['data' => [imsUnit()], 'next_page_url' => 'https://ims.test/api/v1/ict-properties?page=2']),
     ]);
 
     expect(fn () => app(ImsDeviceSync::class)->run(full: true))->toThrow(RequestException::class)
         ->and($device->fresh()->ims_document_status)->toBe(ImsDocumentStatus::Active)
         ->and(Devices::count())->toBe(1);
+    Http::assertSentCount(3);
 });
 
 it('retires nothing when a later page is not a listing at all', function () {
     $device = Devices::factory()->create(['ims_property_line_id' => 900, 'last_synced_at' => now()->subDay()]);
     Http::fake([
         'https://ims.test/api/v1/ict-items*' => Http::response(['data' => [], 'next_page_url' => null]),
-        'https://ims.test/api/v1/ict-properties?page=2' => Http::response('<html>Down for maintenance</html>'),
+        'https://ims.test/api/v1/ict-properties?page=2*' => Http::response('<html>Down for maintenance</html>'),
         'https://ims.test/api/v1/ict-properties*' => Http::response(['data' => [imsUnit()], 'next_page_url' => 'https://ims.test/api/v1/ict-properties?page=2']),
     ]);
 
-    // Either the sync fails or it retires nothing; it must not treat the first page as the whole list.
-    rescue(fn () => app(ImsDeviceSync::class)->run(full: true), report: false);
+    expect(fn () => app(ImsDeviceSync::class)->run(full: true))->toThrow(RuntimeException::class, 'not a list')
+        ->and($device->fresh()->ims_document_status)->toBe(ImsDocumentStatus::Active);
+});
 
-    expect($device->fresh()->ims_document_status)->toBe(ImsDocumentStatus::Active);
+it('gets each unit of a two-page full sync once and clears the status of units IMS no longer lists', function () {
+    $stillListed = Devices::factory()->create(['ims_property_line_id' => 502, 'last_synced_at' => now()->subDay()]);
+    $gone = Devices::factory()->create(['ims_property_line_id' => 900, 'last_synced_at' => now()->subDay()]);
+    Http::fake([
+        'https://ims.test/api/v1/ict-items*' => Http::response(['data' => [], 'next_page_url' => null]),
+        'https://ims.test/api/v1/ict-properties?page=2*' => Http::response(['data' => [imsUnit(['id' => 502, 'property_number' => 'PAR-2026-0002'])], 'next_page_url' => null]),
+        'https://ims.test/api/v1/ict-properties*' => Http::response(['data' => [imsUnit()], 'next_page_url' => 'https://ims.test/api/v1/ict-properties?page=2']),
+    ]);
+
+    $result = app(ImsDeviceSync::class)->run(full: true);
+
+    expect($result)->toMatchArray(['created' => 1, 'retired' => 1])
+        ->and(Devices::query()->orderBy('ims_property_line_id')->pluck('ims_property_line_id')->all())->toBe([501, 502, 900])
+        ->and($stillListed->fresh()->ims_document_status)->toBe(ImsDocumentStatus::Active)
+        ->and($gone->fresh()->ims_document_status)->toBeNull();
 });
 
 it('retires with the full sync command and reports how many', function () {

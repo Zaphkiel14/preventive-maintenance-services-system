@@ -31,7 +31,7 @@
             </flux:table.column>
             <flux:table.column sortable :sorted="$sortBy === 'default_frequency'" :aria-sort="$sortBy === 'default_frequency' ? ($sortDirection === 'asc' ? 'ascending' : 'descending') : null" :direction="$sortDirection"
                 wire:click="sort('default_frequency')">
-                {{ __('Default frequency') }}
+                {{ __('Frequency') }}
             </flux:table.column>
             <flux:table.column align="end" sortable :sorted="$sortBy === 'devices_count'" :aria-sort="$sortBy === 'devices_count' ? ($sortDirection === 'asc' ? 'ascending' : 'descending') : null" :direction="$sortDirection"
                 wire:click="sort('devices_count')">
@@ -56,12 +56,16 @@
             @forelse ($this->types as $type)
                 @php
                     $inUse = $type->devices_count > 0 || $type->item_mappings_count > 0 || $type->checklist_templates_count > 0;
+                    ['frequency' => $frequency, 'fromChecklist' => $fromChecklist] = $this->frequenciesInUse[$type->id];
                 @endphp
                 <flux:table.row :key="$type->id">
                     <flux:table.cell data-label="{{ __('Name') }}" variant="strong">{{ $type->name }}</flux:table.cell>
                     <flux:table.cell data-label="{{ __('Code') }}"><code class="text-xs">{{ $type->code }}</code></flux:table.cell>
-                    <flux:table.cell data-label="{{ __('Default frequency') }}">
-                        <flux:badge size="sm" :color="$type->default_frequency->color()">{{ $type->default_frequency->label() }}</flux:badge>
+                    <flux:table.cell data-label="{{ __('Frequency') }}">
+                        <flux:badge size="sm" :color="$frequency->color()">{{ $frequency->label() }}</flux:badge>
+                        @unless ($fromChecklist)
+                            <span class="ms-1.5 text-xs text-zinc-500 dark:text-zinc-400">{{ __('Type default') }}</span>
+                        @endunless
                     </flux:table.cell>
                     <flux:table.cell data-label="{{ __('Devices') }}" align="end">{{ $type->devices_count }}</flux:table.cell>
                     <flux:table.cell data-label="{{ __('Mapped items') }}" align="end">{{ $type->item_mappings_count }}</flux:table.cell>

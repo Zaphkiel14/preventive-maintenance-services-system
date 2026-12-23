@@ -16,7 +16,7 @@ test('the app header shows breadcrumbs, theme toggle and profile menu', function
         ->assertSee('data-test="header-menu-button"', false)
         ->assertSee('Jane Clerk')
         ->assertSee('action="'.route('logout').'"', false)
-        ->assertSee('data-test="menu-home-link"', false)
+        ->assertDontSee('data-test="menu-home-link"', false)
         ->assertDontSee('data-test="sidebar-menu-button"', false)
         ->assertDontSee('github.com/laravel', false)
         ->assertDontSee('laravel.com/docs/starter-kits', false);

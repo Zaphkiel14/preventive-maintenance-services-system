@@ -9,6 +9,7 @@ use App\Enums\MaintenanceLogStatus;
 use App\Enums\MaintenanceWorkFilter;
 use App\Enums\RegistrationStatus;
 use Database\Factories\DevicesFactory;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -365,12 +366,13 @@ class Devices extends Model
     }
 
     /**
-     * Devices whose resolved type is $typeId: their own override, else the mapping for their IMS item.
+     * Devices whose resolved type is $typeId: their own override, else the mapping for their IMS item. An expression
+     * names a column of an outer query, to count per type.
      *
      * @param  Builder<Devices>  $query
      * @return Builder<Devices>
      */
-    public function scopeOfResolvedType(Builder $query, int $typeId): Builder
+    public function scopeOfResolvedType(Builder $query, int|Expression $typeId): Builder
     {
         return $query->where(function (Builder $query) use ($typeId): void {
             $query->where('equipment_type_id', $typeId)

@@ -84,8 +84,16 @@
 
 ### Changed
 
+- The web address of the site now opens the dashboard, or the login page when you are signed out, instead of a placeholder page.
+- The Equipment types page shows how often each type is really serviced. This comes from its active checklist; the type's own default is used only while it has none. No due dates changed.
 - GitHub no longer counts the generated knowledge graph files in the project's language stats. Nothing changes in the app.
 
 ### Fixed
 
+- The Equipment types page counts all equipment of each type. It used to show 0 for equipment that got its type from the IMS item mapping.
+- Refreshing from the inventory system now reads every page of a long list correctly, so changes are not missed and equipment the inventory system no longer lists becomes read-only.
 - On narrow phones, long labels in table cards, such as "Open maintenance", no longer overlap the next row or get cut off by the button below.
+
+### Removed
+
+- The "Delete account" button on the Profile page. Deleting an account could also delete the visits planned for it.

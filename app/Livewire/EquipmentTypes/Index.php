@@ -4,17 +4,25 @@ namespace App\Livewire\EquipmentTypes;
 
 use App\Enums\MaintenanceFrequency;
 use App\Livewire\Concerns\SortsTable;
+use App\Models\Devices;
 use App\Models\EquipmentTypes;
+use App\Services\MaintenanceSchedule;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
+/**
+ * The equipment types, with the number of devices each one covers and the frequency actually in use.
+ *
+ * @property-read array<int, array{frequency: MaintenanceFrequency, fromChecklist: bool}> $frequenciesInUse
+ */
 #[Title('Equipment types')]
 class Index extends Component
 {
@@ -27,18 +35,51 @@ class Index extends Component
     public string $sortDirection = 'asc';
 
     /**
+     * `devices_count` counts by resolved type: a device's own override, else the type mapped to its IMS item.
+     *
      * @return Collection<int, EquipmentTypes>
      */
     #[Computed]
     public function types(): Collection
     {
         $query = EquipmentTypes::query()
-            ->withCount(['devices', 'itemMappings', 'checklistTemplates'])
+            ->withCount(['itemMappings', 'checklistTemplates'])
+            ->addSelect(['devices_count' => Devices::query()->ofResolvedType(DB::raw('equipment_types.id'))->selectRaw('count(*)')])
             ->when($this->search !== '', fn ($query) => $query->where(function ($query): void {
                 $query->where('name', 'like', "%{$this->search}%")->orWhere('code', 'like', "%{$this->search}%");
             }));
 
-        return $this->applySort($query)->orderBy('id')->get();
+        if ($this->sortColumn() !== 'default_frequency') {
+            return $this->applySort($query)->orderBy('id')->get();
+        }
+
+        // By the frequency in use, shortest first. The list is not paginated, so it is sorted here.
+        $frequencies = $this->frequenciesInUse;
+
+        return $query->orderBy('id')->get()
+            ->sortBy(fn (EquipmentTypes $type): int => $frequencies[$type->id]['frequency']->months(), descending: $this->sortDirection() === 'desc')
+            ->values();
+    }
+
+    /**
+     * The frequency maintenance is really scheduled by, per type id: the active checklist's, else the type's default.
+     *
+     * @return array<int, array{frequency: MaintenanceFrequency, fromChecklist: bool}>
+     */
+    #[Computed]
+    public function frequenciesInUse(): array
+    {
+        $checklists = app(MaintenanceSchedule::class)->checklistFrequencies();
+        $inUse = [];
+
+        foreach (EquipmentTypes::query()->get() as $type) {
+            $inUse[$type->id] = [
+                'frequency' => $checklists->get($type->id) ?? $type->default_frequency,
+                'fromChecklist' => $checklists->has($type->id),
+            ];
+        }
+
+        return $inUse;
     }
 
     /** @return array<string, string> */
@@ -47,7 +88,7 @@ class Index extends Component
         return [
             'name' => __('Name'),
             'code' => __('Code'),
-            'default_frequency' => __('Default frequency'),
+            'default_frequency' => __('Frequency'),
             'devices_count' => __('Devices'),
             'item_mappings_count' => __('Mapped items'),
             'checklist_templates_count' => __('Checklists'),
@@ -71,11 +112,6 @@ class Index extends Component
 
         return match ($this->sortColumn()) {
             'code' => $query->orderByRaw('lower(code) '.$direction),
-            // Shortest interval first, not alphabetically.
-            'default_frequency' => $this->orderByRank($query, 'default_frequency', array_values(collect(MaintenanceFrequency::cases())
-                ->sortBy(fn (MaintenanceFrequency $frequency): int => $frequency->months())
-                ->map(fn (MaintenanceFrequency $frequency): string => $frequency->value)
-                ->all()), $direction),
             'devices_count' => $query->orderBy('devices_count', $direction),
             'item_mappings_count' => $query->orderBy('item_mappings_count', $direction),
             'checklist_templates_count' => $query->orderBy('checklist_templates_count', $direction),
@@ -88,7 +124,7 @@ class Index extends Component
     #[On('equipment-type-saved')]
     public function refreshList(): void
     {
-        unset($this->types);
+        unset($this->types, $this->frequenciesInUse);
     }
 
     public function toggleActive(int $id): void

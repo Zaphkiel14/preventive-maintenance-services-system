@@ -44,6 +44,20 @@ class MaintenanceSchedule
     }
 
     /**
+     * The frequency of each type's active checklist (the highest version that has items), keyed by type id. A type
+     * without one is missing, and falls back to its own default.
+     *
+     * @return SupportCollection<int, MaintenanceFrequency>
+     */
+    public function checklistFrequencies(): SupportCollection
+    {
+        return ChecklistTemplates::query()->where('is_active', true)->has('items')->orderByDesc('version')->get()
+            ->toBase()
+            ->unique('equipment_type_id')
+            ->mapWithKeys(fn (ChecklistTemplates $checklist): array => [$checklist->equipment_type_id => $checklist->frequency]);
+    }
+
+    /**
      * The interval of every equipment type, keyed by type id, as interval() works it out: for lists, where asking per
      * device would be a query each.
      *
@@ -51,9 +65,7 @@ class MaintenanceSchedule
      */
     public function frequencies(): SupportCollection
     {
-        $checklists = ChecklistTemplates::query()->where('is_active', true)->has('items')->orderByDesc('version')->get()
-            ->unique('equipment_type_id')
-            ->pluck('frequency', 'equipment_type_id');
+        $checklists = $this->checklistFrequencies();
 
         return EquipmentTypes::query()->get()->toBase()->mapWithKeys(fn (EquipmentTypes $type): array => [
             $type->id => $checklists->get($type->id) ?? $type->default_frequency,
@@ -224,9 +236,7 @@ class MaintenanceSchedule
     public function refreshUnserviced(?Builder $devices = null): int
     {
         // One lookup for every type, instead of one per device.
-        $frequencies = ChecklistTemplates::query()->where('is_active', true)->has('items')->orderByDesc('version')->get()
-            ->unique('equipment_type_id')
-            ->pluck('frequency', 'equipment_type_id');
+        $frequencies = $this->checklistFrequencies();
         $changed = 0;
 
         ($devices ?? Devices::query())

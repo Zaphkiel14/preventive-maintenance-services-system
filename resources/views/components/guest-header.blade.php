@@ -1,4 +1,4 @@
-{{-- Header for pages outside the app shell (welcome + auth). Mirrors the app header, with the logo in place of breadcrumbs. --}}
+{{-- Header for pages outside the app shell (auth). Mirrors the app header, with the logo in place of breadcrumbs. --}}
 <flux:header sticky {{ $attributes->class('border-b border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800') }}>
     <x-app-logo href="{{ route('home') }}" wire:navigate class="h-auto! min-h-10 min-w-0 [&>div:last-child]:whitespace-normal! [&>div:last-child]:leading-tight" />
 

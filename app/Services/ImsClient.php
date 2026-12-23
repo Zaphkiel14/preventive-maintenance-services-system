@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -104,7 +105,8 @@ class ImsClient
                 throw new RuntimeException('IMS pagination did not end after '.self::MAX_PAGES.' pages.');
             }
 
-            $body = $this->request()->get($next, $pages === 1 ? $query : null)->throw()->json();
+            // Every page gets our filters: a next link may carry only its page number or cursor.
+            $body = $this->request()->get($this->withQuery($next, $query))->throw()->json();
 
             // A 200 that is not a listing (a maintenance page, say) must not pass for an empty last page.
             if (! is_array($body) || ! is_array($body['data'] ?? null)) {
@@ -119,6 +121,24 @@ class ImsClient
         }
 
         return $rows;
+    }
+
+    /**
+     * $url with $query merged into the query string it already has; ours win where both set a key. Done by hand because
+     * passing a query to the HTTP client replaces the URL's own.
+     *
+     * @param  array<string, string|int>  $query
+     */
+    private function withQuery(string $url, array $query): string
+    {
+        if ($query === []) {
+            return $url;
+        }
+
+        [$address, $existing] = array_pad(explode('?', $url, 2), 2, '');
+        parse_str($existing, $parameters);
+
+        return $address.'?'.Arr::query(array_replace($parameters, $query));
     }
 
     /**

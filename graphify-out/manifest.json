@@ -23,22 +23,10 @@
     "ast_hash": "25a307335c0719bc9a91b3f7babd186d",
     "semantic_hash": ""
   },
-  "app/Livewire/Actions/Logout.php": {
-    "mtime": 1796735388.0,
-    "seen": 1797490900.192023,
-    "ast_hash": "4644ad5fef45333671f2123d03165848",
-    "semantic_hash": ""
-  },
   "app/Livewire/Settings/Appearance.php": {
     "mtime": 1796735388.0,
     "seen": 1797490900.1920238,
     "ast_hash": "9ed07286401580ec27d3507a963ec818",
-    "semantic_hash": ""
-  },
-  "app/Livewire/Settings/DeleteUserForm.php": {
-    "mtime": 1796735388.0,
-    "seen": 1797490900.192025,
-    "ast_hash": "211f62e1ca4b3d768d0081bbcbf18e3d",
     "semantic_hash": ""
   },
   "app/Livewire/Settings/Profile.php": {
@@ -419,16 +407,10 @@
     "ast_hash": "42be581601fd8781a93423f11b9c3234",
     "semantic_hash": ""
   },
-  "resources/views/livewire/settings/delete-user-form.blade.php": {
-    "mtime": 1796735388.0,
-    "seen": 1797490900.1920824,
-    "ast_hash": "bf56cabdf18c36f2a97e872a0cff2a87",
-    "semantic_hash": ""
-  },
   "resources/views/livewire/settings/profile.blade.php": {
-    "mtime": 1797922593.274933,
-    "seen": 1797922905.4292197,
-    "ast_hash": "1b43437b6ec8f006fb28a1aa590c696f",
+    "mtime": 1798007886.5932636,
+    "seen": 1798007897.8423445,
+    "ast_hash": "7a7005b53f20e2fd4d0515eef6231fe1",
     "semantic_hash": ""
   },
   "resources/views/livewire/settings/security.blade.php": {
@@ -449,12 +431,6 @@
     "ast_hash": "a0e4f4144c0542586663c86e190fc9a6",
     "semantic_hash": ""
   },
-  "resources/views/welcome.blade.php": {
-    "mtime": 1797380078.7640815,
-    "seen": 1797490900.192087,
-    "ast_hash": "6c2406147770513d5af4d8060a8f4dbe",
-    "semantic_hash": ""
-  },
   "routes/console.php": {
     "mtime": 1797996229.9719725,
     "seen": 1797997073.3871825,
@@ -468,9 +444,9 @@
     "semantic_hash": ""
   },
   "routes/web.php": {
-    "mtime": 1798001858.7990825,
-    "seen": 1798004091.4831133,
-    "ast_hash": "1ee9b5d87ee1d87f032814faf86605b9",
+    "mtime": 1798007277.093216,
+    "seen": 1798007485.9509661,
+    "ast_hash": "9c1d89ae967fd78d8e6f19c29eb28672",
     "semantic_hash": ""
   },
   "tests/Feature/Auth/AuthenticationTest.php": {
@@ -498,15 +474,15 @@
     "semantic_hash": ""
   },
   "tests/Feature/ExampleTest.php": {
-    "mtime": 1797380186.6022582,
-    "seen": 1797490900.1920958,
-    "ast_hash": "2fc548151cc68fa3e521183a225311b9",
+    "mtime": 1798007753.3348372,
+    "seen": 1798007791.8739865,
+    "ast_hash": "63552c65097c71e1a685d073311ed9c8",
     "semantic_hash": ""
   },
   "tests/Feature/Settings/ProfileUpdateTest.php": {
-    "mtime": 1797922593.364812,
-    "seen": 1797922905.4293144,
-    "ast_hash": "166af0b3541545e7233c2cc3c3deb6c3",
+    "mtime": 1798007753.5939994,
+    "seen": 1798007791.8740668,
+    "ast_hash": "be9de3390dd07471d87a1c74a2c72848",
     "semantic_hash": ""
   },
   "tests/Feature/Settings/SecurityTest.php": {
@@ -540,9 +516,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1798004412.2303417,
-    "seen": 1798004432.6421762,
-    "ast_hash": "b93533ba556ca4a53b7e7c452cd73e36",
+    "mtime": 1798007740.505663,
+    "seen": 1798007791.8740819,
+    "ast_hash": "07af42e68f973531169693752e3d0598",
     "semantic_hash": ""
   },
   "ONBOARDING.md": {
@@ -810,21 +786,21 @@
     "semantic_hash": ""
   },
   "resources/views/components/guest-header.blade.php": {
-    "mtime": 1797494389.6263864,
-    "seen": 1797494403.076725,
-    "ast_hash": "7d02ed528d92ad0f048ad3b50fb7d910",
+    "mtime": 1798007886.5899396,
+    "seen": 1798007897.8422034,
+    "ast_hash": "d9255430ea36c09d4d583342f806920a",
     "semantic_hash": ""
   },
   "resources/views/components/header-user-menu.blade.php": {
-    "mtime": 1797494390.576853,
-    "seen": 1797494403.0767262,
-    "ast_hash": "e444eb37644eb5254ba9bfa711a6fcf1",
+    "mtime": 1798007886.5846303,
+    "seen": 1798007897.8422067,
+    "ast_hash": "5a43f5b6090de7cd677d93481dde9b96",
     "semantic_hash": ""
   },
   "tests/Feature/HeaderTest.php": {
-    "mtime": 1797494408.661341,
-    "seen": 1797494413.651132,
-    "ast_hash": "b13c91afdc3c93a747143955645ca902",
+    "mtime": 1798007995.1336155,
+    "seen": 1798008155.6942573,
+    "ast_hash": "667269d65e6a5fa85c1ca1a6eb576fa8",
     "semantic_hash": ""
   },
   "app/Console/Commands/SyncImsCommand.php": {
@@ -894,9 +870,9 @@
     "semantic_hash": ""
   },
   "app/Models/Devices.php": {
-    "mtime": 1798004029.5378785,
-    "seen": 1798004091.482889,
-    "ast_hash": "f66d67e1b027fdee0ff06f96b99b9106",
+    "mtime": 1798007497.6433496,
+    "seen": 1798007543.2912087,
+    "ast_hash": "705ab4279f6753c394c70905f422dcdb",
     "semantic_hash": ""
   },
   "app/Models/EquipmentTypes.php": {
@@ -936,9 +912,9 @@
     "semantic_hash": ""
   },
   "app/Services/ImsClient.php": {
-    "mtime": 1797910444.2242918,
-    "seen": 1797911434.2493148,
-    "ast_hash": "6f3f73aec8f6800d42408c71d0fbc821",
+    "mtime": 1798007275.9852405,
+    "seen": 1798007485.950624,
+    "ast_hash": "f92c5057139c6181bf5aadb3e66cc22c",
     "semantic_hash": ""
   },
   "app/Services/ImsDeviceSync.php": {
@@ -1068,15 +1044,15 @@
     "semantic_hash": ""
   },
   "tests/Feature/Services/ImsClientTest.php": {
-    "mtime": 1797565396.198076,
-    "seen": 1797565589.2829459,
-    "ast_hash": "51f89cbb32a152834a3622d4dce4141b",
+    "mtime": 1798007786.106817,
+    "seen": 1798007791.874056,
+    "ast_hash": "eac4f1832cac3f9d884c30acf1564c2c",
     "semantic_hash": ""
   },
   "tests/Feature/Services/ImsDeviceSyncTest.php": {
-    "mtime": 1797910444.3599176,
-    "seen": 1797911434.249635,
-    "ast_hash": "6dfe20fe4411b78dfafad83a365bd9e3",
+    "mtime": 1798007785.8484645,
+    "seen": 1798007791.8740585,
+    "ast_hash": "613a51e777b6327ac994c5fde455d8c9",
     "semantic_hash": ""
   },
   "app/Livewire/ChecklistTemplates/Edit.php": {
@@ -1110,9 +1086,9 @@
     "semantic_hash": ""
   },
   "app/Livewire/EquipmentTypes/Index.php": {
-    "mtime": 1797904011.4669745,
-    "seen": 1797904037.6639013,
-    "ast_hash": "ce7838ae4de054dc708459ebde1b8354",
+    "mtime": 1798007276.916323,
+    "seen": 1798007485.9505699,
+    "ast_hash": "62964295a2d33a32c55b4dba42256cca",
     "semantic_hash": ""
   },
   "app/Livewire/Forms/ChecklistTemplateForm.php": {
@@ -1176,15 +1152,15 @@
     "semantic_hash": ""
   },
   "resources/views/livewire/equipment-types/edit.blade.php": {
-    "mtime": 1797565675.2183905,
-    "seen": 1797565762.0052502,
-    "ast_hash": "722c93ba81093b1272ca6f047e1e4dff",
+    "mtime": 1798007886.580989,
+    "seen": 1798007897.8422973,
+    "ast_hash": "ffb025994f1b474e7c82f091aeefff5f",
     "semantic_hash": ""
   },
   "resources/views/livewire/equipment-types/index.blade.php": {
-    "mtime": 1797904053.6381698,
-    "seen": 1797904092.5697439,
-    "ast_hash": "ef7a75db25a764a50644daa3e7650e69",
+    "mtime": 1798007886.5775347,
+    "seen": 1798007897.8422992,
+    "ast_hash": "98ff0b0c4f4a9ca001f251ba75380776",
     "semantic_hash": ""
   },
   "resources/views/livewire/ims-item-mappings/edit.blade.php": {
@@ -1206,9 +1182,9 @@
     "semantic_hash": ""
   },
   "tests/Feature/Livewire/EquipmentTypes/EquipmentTypesTest.php": {
-    "mtime": 1797566850.3036325,
-    "seen": 1797566904.9998193,
-    "ast_hash": "ebd3c695c9726289eaf434d770cf5d4b",
+    "mtime": 1798007809.351361,
+    "seen": 1798007897.8424058,
+    "ast_hash": "2e122713067f2b58616eb41b9782a4dc",
     "semantic_hash": ""
   },
   "tests/Feature/Livewire/ImsItemMappings/ImsItemMappingsTest.php": {
@@ -1788,9 +1764,9 @@
     "semantic_hash": ""
   },
   "app/Services/MaintenanceSchedule.php": {
-    "mtime": 1798001858.6989293,
-    "seen": 1798004091.4829137,
-    "ast_hash": "64a56458d80a97ad09c2a3c55f797797",
+    "mtime": 1798007276.3324049,
+    "seen": 1798007485.9506283,
+    "ast_hash": "c9ce7469d00da2d588ba1bb64624cf76",
     "semantic_hash": ""
   },
   "resources/views/livewire/maintenance/index.blade.php": {

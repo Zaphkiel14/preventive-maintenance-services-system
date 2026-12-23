@@ -10,7 +10,7 @@
 
             <flux:input wire:model="form.code" :label="__('Code')" description:trailing="{{ __('Lower case with underscores, for example air_conditioner.') }}" required />
 
-            <flux:select wire:model="form.default_frequency" :label="__('Default frequency')">
+            <flux:select wire:model="form.default_frequency" :label="__('Default frequency')" description:trailing="{{ __('Used only while this type has no active checklist with items. Otherwise the checklist frequency applies.') }}">
                 @foreach ($frequencies as $frequency)
                     <flux:select.option :value="$frequency->value">{{ $frequency->label() }}</flux:select.option>
                 @endforeach
