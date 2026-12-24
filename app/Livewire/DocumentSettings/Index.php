@@ -2,10 +2,11 @@
 
 namespace App\Livewire\DocumentSettings;
 
+use App\Livewire\Concerns\PaginatesTables;
 use App\Models\DocumentTemplates;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -18,6 +19,8 @@ use Livewire\Component;
 #[Title('Document settings')]
 class Index extends Component
 {
+    use PaginatesTables;
+
     public function mount(): void
     {
         Gate::authorize('manage-maintenance-setup');
@@ -26,12 +29,12 @@ class Index extends Component
     /**
      * By name, each with checklist_templates_count (the checklist versions using it).
      *
-     * @return Collection<int, DocumentTemplates>
+     * @return LengthAwarePaginator<int, DocumentTemplates>
      */
     #[Computed]
-    public function templates(): Collection
+    public function templates(): LengthAwarePaginator
     {
-        return DocumentTemplates::query()->withCount('checklistTemplates')->orderBy('name')->get();
+        return $this->pageOf(DocumentTemplates::query()->withCount('checklistTemplates')->orderBy('name')->orderBy('id'));
     }
 
     #[On('document-template-saved')]

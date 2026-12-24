@@ -3,6 +3,7 @@
 namespace App\Livewire\ChecklistTemplates;
 
 use App\Enums\MaintenanceFrequency;
+use App\Livewire\Concerns\PaginatesTables;
 use App\Livewire\Concerns\SortsTable;
 use App\Models\ChecklistTemplates;
 use App\Models\EquipmentTypes;
@@ -11,6 +12,7 @@ use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -20,6 +22,7 @@ use Livewire\Component;
 #[Title('Checklists')]
 class Index extends Component
 {
+    use PaginatesTables;
     use SortsTable;
 
     /** A sortOptions() key, or '' for the default order (by type, newest version first). */
@@ -34,17 +37,17 @@ class Index extends Component
      * Templates in the chosen order, by default newest version first within each type. Each has items_count and maintenance_logs_count; a template
      * with logs is locked (editing it creates a new version).
      *
-     * @return Collection<int, ChecklistTemplates>
+     * @return LengthAwarePaginator<int, ChecklistTemplates>
      */
     #[Computed]
-    public function templates(): Collection
+    public function templates(): LengthAwarePaginator
     {
         $query = ChecklistTemplates::query()
             ->with('equipmentType')
             ->withCount(['items', 'maintenanceLogs'])
             ->when($this->equipmentTypeId !== null, fn ($query) => $query->where('equipment_type_id', $this->equipmentTypeId));
 
-        return $this->applySort($query)->orderBy('id')->get();
+        return $this->pageOf($this->applySort($query)->orderBy('id'));
     }
 
     /** @return array<string, string> */
@@ -60,9 +63,16 @@ class Index extends Component
         ];
     }
 
-    /** The list is not paginated: only drop the computed copy. */
+    public function updated(string $property): void
+    {
+        if ($property === 'equipmentTypeId') {
+            $this->resetPage();
+        }
+    }
+
     protected function afterSort(): void
     {
+        $this->resetPage();
         unset($this->templates);
     }
 

@@ -80,6 +80,23 @@
 - Tables no longer touch the edge of their card, and on phones each row's action buttons sit on the right without an "Actions" label.
 - Running the automated tests can no longer clear the local development database.
 
+## 2026-12-24
+
+### Added
+
+- The Reports page now shows how much equipment you have and how much of it has been serviced in the dates you choose, by equipment type and by office. Each unit is serviced in these dates, serviced at another time, or never serviced. Overdue equipment is shown too.
+- Choose an office on the Reports page to list its equipment, with each unit's custodian, status, last service and next due date.
+- Reports also shows the maintenance coming up in the next 30, 60 or 90 days or until a date you pick, the longest overdue equipment, and how the work done compares with the period before.
+
+### Changed
+
+- Reports now uses exact dates instead of whole months, with quick choices for this month, this quarter, this year and the last 12 months. It opens on this quarter. Old links with months still work.
+- The offices on the Reports page can be searched and sorted, and the PDF and Excel downloads include the new figures. With an office chosen, they also list its equipment.
+- The dashboard is easier to read at a glance. It opens with the share of equipment on schedule beside the four counts, and overdue stands out in red. The most overdue equipment comes next, beside your open work and the next 7 days. The monthly chart compares this month with last month, and overdue equipment by office has bars.
+- Reports is split into five tabs: Overview, By office, By equipment type, Due work and By technician. Your dates and filters stay as you move between them, and the PDF and Excel downloads still include everything.
+- The Reports overview starts with equipment serviced, jobs finished, work finished on time and overdue equipment. Jobs finished and work finished on time are compared with the period before.
+- Offices on the Reports page are listed least serviced first, and each office and equipment type has a bar showing how much of its equipment is serviced.
+
 ## 2026-12-23
 
 ### Added
@@ -97,6 +114,7 @@
 
 ### Changed
 
+- Lists now show 10 rows a page. Equipment types, IMS item mapping, Checklists, Document settings and the report tables by office, type and technician now have pages too. Totals and downloads still cover everything.
 - Changing a password now signs that account out everywhere else.
 - Only active people can be chosen as the technician of a visit.
 - The web address of the site now opens the dashboard, or the login page when you are signed out, instead of a placeholder page.

@@ -8,6 +8,7 @@ use App\Enums\MaintenanceKind;
 use App\Enums\ProblemFilter;
 use App\Livewire\Concerns\ExportsTables;
 use App\Livewire\Concerns\FiltersByOfficeAndType;
+use App\Livewire\Concerns\PaginatesTables;
 use App\Models\Devices;
 use App\Models\EquipmentTypes;
 use App\Models\MaintenanceActions;
@@ -22,7 +23,6 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
-use Livewire\WithPagination;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -36,7 +36,7 @@ class Index extends Component
 {
     use ExportsTables;
     use FiltersByOfficeAndType;
-    use WithPagination;
+    use PaginatesTables;
 
     /** A ProblemFilter value. */
     #[Url]
@@ -80,7 +80,7 @@ class Index extends Component
     #[Computed]
     public function devices(): LengthAwarePaginator
     {
-        return $this->deviceRows($this->currentTab())->paginate(20);
+        return $this->pageOf($this->deviceRows($this->currentTab()));
     }
 
     /**
@@ -91,7 +91,7 @@ class Index extends Component
     #[Computed]
     public function pendingLogs(): LengthAwarePaginator
     {
-        return $this->pendingRows()->paginate(20);
+        return $this->pageOf($this->pendingRows());
     }
 
     /**
@@ -102,7 +102,7 @@ class Index extends Component
     #[Computed]
     public function actions(): LengthAwarePaginator
     {
-        return $this->partRows()->paginate(20);
+        return $this->pageOf($this->partRows());
     }
 
     /**

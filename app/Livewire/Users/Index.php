@@ -4,6 +4,7 @@ namespace App\Livewire\Users;
 
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
+use App\Livewire\Concerns\PaginatesTables;
 use App\Livewire\Concerns\SortsTable;
 use App\Models\MaintenanceLogs;
 use App\Models\MaintenanceVisits;
@@ -21,7 +22,6 @@ use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
-use Livewire\WithPagination;
 
 /**
  * The accounts people sign in with. Service accounts are never listed. Administrators only.
@@ -29,8 +29,8 @@ use Livewire\WithPagination;
 #[Title('Users')]
 class Index extends Component
 {
+    use PaginatesTables;
     use SortsTable;
-    use WithPagination;
 
     #[Url(as: 'q')]
     public string $search = '';
@@ -101,7 +101,7 @@ class Index extends Component
             default => $query->orderBy('name', $direction),
         };
 
-        return $query->orderBy('name')->orderBy('id')->paginate(20);
+        return $this->pageOf($query->orderBy('name')->orderBy('id'));
     }
 
     /** @return array<string, string> */

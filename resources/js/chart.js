@@ -57,8 +57,8 @@ function formatter(format) {
     return (v) => (num(v) === null ? String(v ?? '') : nf.format(Number(v)))
 }
 
-/** "Nice" round tick values covering [min, max]. */
-function niceTicks(min, max, count) {
+/** "Nice" round tick values covering [min, max], no closer together than `minStep`. */
+function niceTicks(min, max, count, minStep = 0) {
     if (min === max) {
         max = min === 0 ? 1 : min + Math.abs(min)
         if (min > 0) min = 0
@@ -66,7 +66,7 @@ function niceTicks(min, max, count) {
     const raw = (max - min) / Math.max(1, count)
     const mag = 10 ** Math.floor(Math.log10(raw))
     const err = raw / mag
-    const step = (err >= 7.5 ? 10 : err >= 3.5 ? 5 : err >= 1.5 ? 2 : 1) * mag
+    const step = Math.max(minStep, (err >= 7.5 ? 10 : err >= 3.5 ? 5 : err >= 1.5 ? 2 : 1) * mag)
     const lo = Math.floor(min / step) * step
     const hi = Math.ceil(max / step) * step
     const ticks = []
@@ -401,7 +401,14 @@ export default function chart(config = {}) {
             const catLabels = rows.map((r, i) => (catField ? r[catField] : i + 1))
 
             const valLen = horizontal ? W : H
-            let ticks = niceTicks(min, max, Math.max(2, Math.floor(valLen / (horizontal ? 90 : 45))))
+            let count = Math.max(2, Math.floor(valLen / (horizontal ? 90 : 45)))
+            // An axis `count` caps the number of ticks and keeps them on whole numbers.
+            const limit = valAxis?.count
+            const minStep = limit ? 1 : 0
+            if (limit) count = Math.min(count, limit)
+            let ticks = niceTicks(min, max, count, minStep)
+            // Rounding to nice steps can add ticks, so ask for fewer until they fit.
+            while (limit && ticks.length > limit && count > 1) ticks = niceTicks(min, max, --count, minStep)
             if (valAxis?.min === undefined || valAxis?.min === null) min = ticks[0]
             if (valAxis?.max === undefined || valAxis?.max === null) max = ticks[ticks.length - 1]
             ticks = ticks.filter((t) => t >= min - 1e-9 && t <= max + 1e-9)

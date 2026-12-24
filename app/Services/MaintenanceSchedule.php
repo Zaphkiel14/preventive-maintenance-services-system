@@ -101,6 +101,25 @@ class MaintenanceSchedule
      */
     public function expectedDates(Builder $devices, CarbonImmutable $from, CarbonImmutable $to): array
     {
+        $expected = [];
+
+        foreach ($this->expectedDatesByType($devices, $from, $to) as $dates) {
+            foreach ($dates as $date => $total) {
+                $expected[$date] = ($expected[$date] ?? 0) + $total;
+            }
+        }
+
+        return $expected;
+    }
+
+    /**
+     * expectedDates() split by resolved equipment type, in the same single pass; 0 is no type.
+     *
+     * @param  Builder<Devices>  $devices
+     * @return array<int, array<string, int>> keyed by type id, then Y-m-d
+     */
+    public function expectedDatesByType(Builder $devices, CarbonImmutable $from, CarbonImmutable $to): array
+    {
         $today = CarbonImmutable::today();
 
         if ($to->lessThanOrEqualTo($today)) {
@@ -130,7 +149,7 @@ class MaintenanceSchedule
             // Counted from the anchor each time, as in recordCompletion().
             for ($step = 1; ($date = $anchor->addMonthsNoOverflow($step * $months))->lessThanOrEqualTo($to); $step++) {
                 if ($date->greaterThan($floor) && $date->greaterThanOrEqualTo($from)) {
-                    $expected[$date->toDateString()] = ($expected[$date->toDateString()] ?? 0) + $total;
+                    $expected[(int) $typeId][$date->toDateString()] = ($expected[(int) $typeId][$date->toDateString()] ?? 0) + $total;
                 }
             }
         }

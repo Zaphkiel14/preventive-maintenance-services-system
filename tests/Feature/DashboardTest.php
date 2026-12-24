@@ -63,6 +63,12 @@ describe('signed in', function () {
             ));
     });
 
+    it('opens without any equipment, inventing no rate', function () {
+        $this->actingAs(User::factory()->admin()->create());
+
+        Livewire::test(Dashboard::class)->assertOk()->assertDontSee('NaN');
+    });
+
     it('splits the serviceable equipment with a due date by how close it is', function () {
         dashboardDevices();
 

@@ -3,6 +3,7 @@
 namespace App\Livewire\EquipmentTypes;
 
 use App\Enums\MaintenanceFrequency;
+use App\Livewire\Concerns\PaginatesTables;
 use App\Livewire\Concerns\SortsTable;
 use App\Models\Devices;
 use App\Models\EquipmentTypes;
@@ -10,7 +11,7 @@ use App\Services\MaintenanceSchedule;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
@@ -26,6 +27,7 @@ use Livewire\Component;
 #[Title('Equipment types')]
 class Index extends Component
 {
+    use PaginatesTables;
     use SortsTable;
 
     public string $search = '';
@@ -37,10 +39,10 @@ class Index extends Component
     /**
      * `devices_count` counts by resolved type: a device's own override, else the type mapped to its IMS item.
      *
-     * @return Collection<int, EquipmentTypes>
+     * @return LengthAwarePaginator<int, EquipmentTypes>
      */
     #[Computed]
-    public function types(): Collection
+    public function types(): LengthAwarePaginator
     {
         $query = EquipmentTypes::query()
             ->withCount(['itemMappings', 'checklistTemplates'])
@@ -50,15 +52,15 @@ class Index extends Component
             }));
 
         if ($this->sortColumn() !== 'default_frequency') {
-            return $this->applySort($query)->orderBy('id')->get();
+            return $this->pageOf($this->applySort($query)->orderBy('id'));
         }
 
-        // By the frequency in use, shortest first. The list is not paginated, so it is sorted here.
+        // By the frequency in use, shortest first. The database can't order by it, so every type is sorted, then paged.
         $frequencies = $this->frequenciesInUse;
 
-        return $query->orderBy('id')->get()
+        return $this->pageOfItems($query->orderBy('id')->get()->toBase()
             ->sortBy(fn (EquipmentTypes $type): int => $frequencies[$type->id]['frequency']->months(), descending: $this->sortDirection() === 'desc')
-            ->values();
+            ->values());
     }
 
     /**
@@ -96,9 +98,16 @@ class Index extends Component
         ];
     }
 
-    /** The list is not paginated: only drop the computed copy. */
+    public function updated(string $property): void
+    {
+        if ($property === 'search') {
+            $this->resetPage();
+        }
+    }
+
     protected function afterSort(): void
     {
+        $this->resetPage();
         unset($this->types);
     }
 

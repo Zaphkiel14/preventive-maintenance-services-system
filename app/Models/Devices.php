@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\DeviceSource;
 use App\Enums\ImsDocumentStatus;
 use App\Enums\MaintenanceBlocker;
+use App\Enums\MaintenanceKind;
 use App\Enums\MaintenanceLogStatus;
 use App\Enums\MaintenanceWorkFilter;
 use App\Enums\RegistrationStatus;
@@ -56,6 +57,7 @@ use Illuminate\Support\Carbon;
  * @property-read ImsItemTypeMappings|null $itemTypeMapping
  * @property-read MaintenanceLogs|null $openLog
  * @property-read MaintenanceLogs|null $latestCompletedLog
+ * @property-read MaintenanceLogs|null $latestScheduledLog
  */
 #[Fillable([
     'source', 'ims_property_line_id', 'ims_inventory_item_id', 'ims_document_id', 'ims_document_number',
@@ -154,6 +156,17 @@ class Devices extends Model
     public function latestCompletedLog(): HasOne
     {
         return $this->hasOne(MaintenanceLogs::class, 'device_id')->ofMany(['performed_at' => 'max'], fn (Builder $query) => $query->where('status', MaintenanceLogStatus::Completed));
+    }
+
+    /**
+     * The most recent completed scheduled maintenance; follow-ups are left out.
+     *
+     * @return HasOne<MaintenanceLogs, $this>
+     */
+    public function latestScheduledLog(): HasOne
+    {
+        return $this->hasOne(MaintenanceLogs::class, 'device_id')->ofMany(['performed_at' => 'max'], fn (Builder $query) => $query
+            ->where('status', MaintenanceLogStatus::Completed)->where('kind', MaintenanceKind::Scheduled));
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Livewire\Devices;
 
 use App\Enums\DeviceSource;
 use App\Enums\DeviceStatusFilter;
+use App\Livewire\Concerns\PaginatesTables;
 use App\Livewire\Concerns\SortsDevices;
 use App\Livewire\Concerns\SortsTable;
 use App\Models\Devices;
@@ -17,14 +18,13 @@ use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
-use Livewire\WithPagination;
 
 #[Title('Devices')]
 class Index extends Component
 {
+    use PaginatesTables;
     use SortsDevices;
     use SortsTable;
-    use WithPagination;
 
     #[Url(as: 'q')]
     public string $search = '';
@@ -86,7 +86,7 @@ class Index extends Component
                 DeviceStatusFilter::ReadOnly => $query->readOnly(),
             });
 
-        return $this->applySort($query)->orderBy('id')->paginate(20);
+        return $this->pageOf($this->applySort($query)->orderBy('id'));
     }
 
     /** @return array<string, string> */

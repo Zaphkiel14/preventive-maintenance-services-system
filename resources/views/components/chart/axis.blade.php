@@ -3,7 +3,8 @@
 
      field:  the category field (x for vertical charts, y for horizontal bars).
      format: Intl.DateTimeFormat options (dates) or Intl.NumberFormat options (numbers).
-     grid:   gridlines; on by default for the value axis, off for the category axis. --}}
+     grid:   gridlines; on by default for the value axis, off for the category axis.
+     count:  value axis only, for counts: at most this many ticks, on whole numbers. Narrow charts use fewer. --}}
 @props([
 'axis' => 'x',
 'field' => null,
@@ -13,6 +14,7 @@
 'ticks' => true,
 'min' => null,
 'max' => null,
+'count' => null,
 ])
 
 <div hidden data-chart-layer="axis" data-options="{{ json_encode(array_filter([
@@ -24,4 +26,5 @@
     'ticks' => (bool) $ticks,
     'min' => $min,
     'max' => $max,
+    'count' => $count,
 ], fn ($v) => $v !== null)) }}"></div>

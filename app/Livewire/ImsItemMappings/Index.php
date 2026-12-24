@@ -2,6 +2,7 @@
 
 namespace App\Livewire\ImsItemMappings;
 
+use App\Livewire\Concerns\PaginatesTables;
 use App\Livewire\Concerns\SortsTable;
 use App\Models\Devices;
 use App\Models\ImsItemTypeMappings;
@@ -11,6 +12,7 @@ use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
@@ -22,6 +24,7 @@ use RuntimeException;
 #[Title('IMS item mapping')]
 class Index extends Component
 {
+    use PaginatesTables;
     use SortsTable;
 
     public string $search = '';
@@ -46,17 +49,17 @@ class Index extends Component
      * ims_inventory_item_id, code, name, equipment_type_id and equipment_type_name (null = "Needs classification"),
      * device_count, and in_ims (false for a mapping whose item IMS no longer lists).
      *
-     * @return Collection<int, array{ims_inventory_item_id: int, code: string|null, name: string|null, equipment_type_id: int|null, equipment_type_name: string|null, device_count: int, in_ims: bool}>
+     * @return LengthAwarePaginator<int, array{ims_inventory_item_id: int, code: string|null, name: string|null, equipment_type_id: int|null, equipment_type_name: string|null, device_count: int, in_ims: bool}>
      */
     #[Computed]
-    public function rows(): Collection
+    public function rows(): LengthAwarePaginator
     {
         $rows = $this->allRows()
             ->filter(fn (array $row): bool => $this->filter !== 'unmapped' || $row['equipment_type_id'] === null)
             ->filter(fn (array $row): bool => $this->search === '' || str_contains(mb_strtolower(($row['code'] ?? '').' '.($row['name'] ?? '')), mb_strtolower($this->search)))
             ->values();
 
-        return $this->sortRows($rows);
+        return $this->pageOfItems($this->sortRows($rows));
     }
 
     /** @return array<string, string> */
@@ -70,9 +73,16 @@ class Index extends Component
         ];
     }
 
-    /** The list is not paginated: only drop the computed copy. */
+    public function updated(string $property): void
+    {
+        if (in_array($property, ['search', 'filter'], true)) {
+            $this->resetPage();
+        }
+    }
+
     protected function afterSort(): void
     {
+        $this->resetPage();
         unset($this->rows);
     }
 

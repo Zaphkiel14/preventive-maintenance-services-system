@@ -146,7 +146,7 @@ it('lists the devices due or serviced on the day by office, those without an off
 
 it('pages a long day and starts again from the first page on another', function () {
     $type = scheduleType();
-    foreach (range(1, 21) as $i) {
+    foreach (range(1, 11) as $i) {
         serviceableDevice(['next_maintenance_due_on' => '2026-06-20'], $type);
     }
 

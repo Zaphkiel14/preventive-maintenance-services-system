@@ -16,10 +16,10 @@
     </div>
 
     <x-table-sort :options="$this->sortOptions()" :sort-by="$sortBy" :direction="$sortDirection" />
-    <x-result-count :total="$this->types->count()" />
+    <x-result-count :total="$this->types->total()" />
 
-    <flux:table class="stack-table transition-opacity"
-        wire:loading.delay.class="opacity-60" wire:target="search,sort">
+    <flux:table :paginate="$this->types" class="stack-table transition-opacity"
+        wire:loading.delay.class="opacity-60" wire:target="search,sort,gotoPage,nextPage,previousPage,setPage">
         <flux:table.columns>
             <flux:table.column sortable :sorted="$sortBy === 'name'" :aria-sort="$sortBy === 'name' ? ($sortDirection === 'asc' ? 'ascending' : 'descending') : null" :direction="$sortDirection"
                 wire:click="sort('name')">

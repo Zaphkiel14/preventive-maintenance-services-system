@@ -4,6 +4,7 @@ namespace App\Livewire\Devices;
 
 use App\Enums\MaintenanceBlocker;
 use App\Enums\MaintenanceLogStatus;
+use App\Livewire\Concerns\PaginatesTables;
 use App\Models\Devices;
 use App\Models\EquipmentTypes;
 use App\Models\MaintenanceLogs;
@@ -19,12 +20,11 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
-use Livewire\WithPagination;
 
 #[Title('Device')]
 class Show extends Component
 {
-    use WithPagination;
+    use PaginatesTables;
 
     #[Locked]
     public int $deviceId;
@@ -62,13 +62,12 @@ class Show extends Component
     #[Computed]
     public function logs(): LengthAwarePaginator
     {
-        return MaintenanceLogs::query()
+        return $this->pageOf(MaintenanceLogs::query()
             ->where('device_id', $this->deviceId)
             ->with(['performer', 'checklistTemplate'])
             // Unfinished work first.
             ->orderByRaw('case when status in (?, ?) then 0 else 1 end', [MaintenanceLogStatus::Draft->value, MaintenanceLogStatus::Pending->value])
-            ->latestClosedFirst()
-            ->paginate(10, pageName: 'history');
+            ->latestClosedFirst(), 'history');
     }
 
     /**

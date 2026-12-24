@@ -35,10 +35,10 @@
     </div>
 
     <x-table-sort :options="$this->sortOptions()" :sort-by="$sortBy" :direction="$sortDirection" default-order />
-    <x-result-count :total="$this->rows->count()" />
+    <x-result-count :total="$this->rows->total()" />
 
-    <flux:table class="stack-table transition-opacity"
-        wire:loading.delay.class="opacity-60" wire:target="search,filter,sort">
+    <flux:table :paginate="$this->rows" class="stack-table transition-opacity"
+        wire:loading.delay.class="opacity-60" wire:target="search,filter,sort,gotoPage,nextPage,previousPage,setPage">
         <flux:table.columns>
             <flux:table.column sortable :sorted="$sortBy === 'code'" :aria-sort="$sortBy === 'code' ? ($sortDirection === 'asc' ? 'ascending' : 'descending') : null" :direction="$sortDirection"
                 wire:click="sort('code')">

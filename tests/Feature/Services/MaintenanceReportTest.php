@@ -29,7 +29,7 @@ function reportLog(Devices $device, ?string $due, string $done, array $attribute
 /** @return array<string, mixed> */
 function reportFor(string $from, ?string $to = null, string $location = '', string $type = ''): array
 {
-    return app(MaintenanceReport::class)->build(CarbonImmutable::parse("{$from}-01"), CarbonImmutable::parse(($to ?? $from).'-01'), $location, $type);
+    return app(MaintenanceReport::class)->build(CarbonImmutable::parse("{$from}-01"), CarbonImmutable::parse(($to ?? $from).'-01')->endOfMonth(), $location, $type);
 }
 
 /** @return list<int> due, on time, late, not done, to come */
@@ -81,6 +81,64 @@ it('includes the first and last day of the month and nothing outside it', functi
     }
 
     expect(counts(reportFor('2026-05')['totals']))->toBe([4, 0, 2, 2, 0]);
+});
+
+it('uses exact days, leaving out work due just outside a part of a month', function () {
+    foreach (['2026-05-09', '2026-05-10', '2026-05-20', '2026-05-21'] as $due) {
+        reportDevice($due);
+        reportLog(reportDevice(), $due, '2026-05-25 08:00:00');
+        reportLog(reportDevice(), null, "{$due} 12:00:00", ['kind' => MaintenanceKind::FollowUp]);
+    }
+
+    $report = app(MaintenanceReport::class)->build(CarbonImmutable::parse('2026-05-10'), CarbonImmutable::parse('2026-05-20'));
+
+    expect(counts($report['totals']))->toBe([4, 0, 2, 2, 0])
+        ->and($report['follow_ups'])->toBe(2)
+        ->and($report['months'])->toBe([]);
+});
+
+/** @return array<string, mixed>|null */
+function comparisonFor(string $from, string $to, string $location = ''): ?array
+{
+    return app(MaintenanceReport::class)->comparison(CarbonImmutable::parse($from), CarbonImmutable::parse($to), $location);
+}
+
+it('compares with the period of the same length just before', function (string $from, string $to, string $previousFrom, string $previousTo) {
+    expect(comparisonFor($from, $to))->toMatchArray(['from' => $previousFrom, 'to' => $previousTo]);
+})->with([
+    'a finished month' => ['2026-05-01', '2026-05-31', '2026-03-31', '2026-04-30'],
+    'a quarter still running, by the days elapsed' => ['2026-04-01', '2026-06-30', '2026-01-15', '2026-03-31'],
+    'a range starting today' => ['2026-06-15', '2026-06-30', '2026-06-14', '2026-06-14'],
+]);
+
+it('does not compare a range that has not started', function () {
+    expect(comparisonFor('2026-06-16', '2026-06-30'))->toBeNull();
+});
+
+it('gives this period and its change from the one before', function () {
+    $room = ['location' => 'Room 1'];
+    // This period, May 11 to 20: two on time, one late, one without a due date.
+    reportLog(reportDevice(null, $room), '2026-05-20', '2026-05-11 00:00:00');
+    reportLog(reportDevice(null, $room), '2026-05-12', '2026-05-12 08:00:00');
+    reportLog(reportDevice(null, $room), '2026-05-12', '2026-05-20 23:59:59');
+    reportLog(reportDevice(null, $room), null, '2026-05-15 08:00:00');
+    // The ten days before: one late.
+    reportLog(reportDevice(null, $room), '2026-05-01', '2026-05-10 23:59:59');
+    // Outside both, a follow-up and another office: none of these count.
+    reportLog(reportDevice(null, $room), '2026-05-01', '2026-04-30 23:59:59');
+    reportLog(reportDevice(null, $room), '2026-05-30', '2026-05-21 00:00:00');
+    reportLog(reportDevice(null, $room), null, '2026-05-15 08:00:00', ['kind' => MaintenanceKind::FollowUp]);
+    reportLog(reportDevice(null, ['location' => 'Room 2']), '2026-05-20', '2026-05-15 08:00:00');
+
+    expect(comparisonFor('2026-05-11', '2026-05-20', 'Room 1'))->toBe([
+        'from' => '2026-05-01', 'to' => '2026-05-10', 'done' => 4, 'on_time_rate' => 66.7, 'done_change' => 3, 'on_time_rate_change' => 66.7,
+    ]);
+});
+
+it('has no change in the on-time rate when the period before had no dated work', function () {
+    reportLog(reportDevice(), '2026-05-20', '2026-05-15 08:00:00');
+
+    expect(comparisonFor('2026-05-11', '2026-05-20'))->toMatchArray(['done' => 1, 'on_time_rate' => 100.0, 'on_time_rate_change' => null]);
 });
 
 it('counts a device once for each due date, taking the first completion', function () {

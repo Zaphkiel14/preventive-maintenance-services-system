@@ -7,6 +7,7 @@ use App\Enums\MaintenanceKind;
 use App\Enums\MaintenanceLogStatus;
 use App\Livewire\Concerns\ExportsTables;
 use App\Livewire\Concerns\FiltersByOfficeAndType;
+use App\Livewire\Concerns\PaginatesTables;
 use App\Livewire\Concerns\SortsTable;
 use App\Models\Devices;
 use App\Models\EquipmentTypes;
@@ -20,7 +21,6 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
-use Livewire\WithPagination;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -31,8 +31,8 @@ class Index extends Component
 {
     use ExportsTables;
     use FiltersByOfficeAndType;
+    use PaginatesTables;
     use SortsTable;
-    use WithPagination;
 
     #[Url(as: 'q')]
     public string $search = '';
@@ -95,7 +95,7 @@ class Index extends Component
     #[Computed]
     public function records(): LengthAwarePaginator
     {
-        return $this->sorted($this->filtered())->paginate(20);
+        return $this->pageOf($this->sorted($this->filtered()));
     }
 
     /** @return array<string, string> */

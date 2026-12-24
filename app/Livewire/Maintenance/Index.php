@@ -4,6 +4,7 @@ namespace App\Livewire\Maintenance;
 
 use App\Enums\MaintenanceWorkFilter;
 use App\Livewire\Concerns\FiltersByOfficeAndType;
+use App\Livewire\Concerns\PaginatesTables;
 use App\Livewire\Concerns\SortsDevices;
 use App\Livewire\Concerns\SortsTable;
 use App\Models\Devices;
@@ -14,7 +15,6 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
-use Livewire\WithPagination;
 
 /**
  * The maintenance work list: the equipment that can be serviced, soonest due first, plus any with unfinished work.
@@ -23,9 +23,9 @@ use Livewire\WithPagination;
 class Index extends Component
 {
     use FiltersByOfficeAndType;
+    use PaginatesTables;
     use SortsDevices;
     use SortsTable;
-    use WithPagination;
 
     #[Url(as: 'q')]
     public string $search = '';
@@ -68,9 +68,8 @@ class Index extends Component
 
         $column = $this->sortColumn();
 
-        return $this->orderDevicesBy($query, $column ?? 'next_due', $column === null ? 'asc' : $this->sortDirection())
-            ->orderBy('id')
-            ->paginate(20);
+        return $this->pageOf($this->orderDevicesBy($query, $column ?? 'next_due', $column === null ? 'asc' : $this->sortDirection())
+            ->orderBy('id'));
     }
 
     /**

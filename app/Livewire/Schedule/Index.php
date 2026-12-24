@@ -3,6 +3,7 @@
 namespace App\Livewire\Schedule;
 
 use App\Livewire\Concerns\FiltersByOfficeAndType;
+use App\Livewire\Concerns\PaginatesTables;
 use App\Models\Devices;
 use App\Models\MaintenanceVisits;
 use App\Services\MaintenanceCalendar;
@@ -19,7 +20,6 @@ use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
-use Livewire\WithPagination;
 
 /**
  * The maintenance calendar: a month of due dates, planned visits and finished work, and one day's detail (modal
@@ -31,7 +31,7 @@ use Livewire\WithPagination;
 class Index extends Component
 {
     use FiltersByOfficeAndType;
-    use WithPagination;
+    use PaginatesTables;
 
     private const MONTHS_BACK = 24;
 
@@ -289,10 +289,10 @@ class Index extends Component
         $day = $this->chosenDay();
 
         if ($day === null) {
-            return Devices::query()->whereRaw('1 = 0')->paginate(20, pageName: 'dayPage');
+            return $this->pageOf(Devices::query()->whereRaw('1 = 0'), 'dayPage');
         }
 
-        return app(MaintenanceCalendar::class)->dayDevices($day, $this->filters())->paginate(20, pageName: 'dayPage');
+        return $this->pageOf(app(MaintenanceCalendar::class)->dayDevices($day, $this->filters()), 'dayPage');
     }
 
     public function render(): View

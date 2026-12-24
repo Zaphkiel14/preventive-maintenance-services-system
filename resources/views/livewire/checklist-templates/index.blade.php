@@ -19,10 +19,10 @@
     </div>
 
     <x-table-sort :options="$this->sortOptions()" :sort-by="$sortBy" :direction="$sortDirection" default-order />
-    <x-result-count :total="$this->templates->count()" />
+    <x-result-count :total="$this->templates->total()" />
 
-    <flux:table class="stack-table transition-opacity"
-        wire:loading.delay.class="opacity-60" wire:target="equipmentTypeId,sort">
+    <flux:table :paginate="$this->templates" class="stack-table transition-opacity"
+        wire:loading.delay.class="opacity-60" wire:target="equipmentTypeId,sort,gotoPage,nextPage,previousPage,setPage">
         <flux:table.columns>
             <flux:table.column sortable :sorted="$sortBy === 'name'" :aria-sort="$sortBy === 'name' ? ($sortDirection === 'asc' ? 'ascending' : 'descending') : null" :direction="$sortDirection"
                 wire:click="sort('name')">

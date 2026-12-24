@@ -31,7 +31,7 @@ it('flags IMS items with no mapping as needing classification', function () {
     $component = Livewire::test(Index::class);
 
     expect($component->get('unmappedCount'))->toBe(1);
-    $unmapped = collect($component->get('rows'))->firstWhere('ims_inventory_item_id', 13);
+    $unmapped = collect($component->get('rows')->items())->firstWhere('ims_inventory_item_id', 13);
     expect($unmapped['equipment_type_id'])->toBeNull()
         ->and($unmapped['in_ims'])->toBeTrue();
 });
@@ -43,7 +43,7 @@ it('shows saved mappings and an error instead of failing when IMS is not configu
     $component = Livewire::test(Index::class)->assertOk();
 
     expect($component->get('imsError'))->not->toBeNull()
-        ->and(collect($component->get('rows'))->pluck('ims_inventory_item_id')->all())->toBe([12]);
+        ->and(collect($component->get('rows')->items())->pluck('ims_inventory_item_id')->all())->toBe([12]);
 });
 
 it('maps an IMS item to a type using the name IMS reports', function () {

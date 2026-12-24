@@ -10,7 +10,7 @@
         </flux:button>
     </div>
 
-    <flux:table class="stack-table">
+    <flux:table :paginate="$this->templates" class="stack-table">
         <flux:table.columns>
             <flux:table.column>{{ __('Template') }}</flux:table.column>
             <flux:table.column>{{ __('Entity name') }}</flux:table.column>
